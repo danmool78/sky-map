@@ -95,7 +95,7 @@ form { position: relative; }
   /* ---- 배치: 같은 사람이 댓글을 다는 채널끼리 무리(은하)로 묶어 구 위에 흩고 힘으로 다듬는다 ---- */
   // 블루스카이 판과 달리 출발 계정이 없다: 모든 채널이 별이고, 선은 방향 없이 '함께 댓글 단 사람 수'(w)
   function layout(D) {
-    const N = D.nodes.map((a, i) => ({ i, id: a[0], n: a[1], subs: a[2], cm: a[3], bio: a[4], h: a[5], img: a[6], views: a[7], vids: a[8], q: a[9], last: a[10], stage: a[11] || 1, rel: a[12] == null ? 1 : a[12], fans: a[13] || 0, recent: a[14] || [] }));
+    const N = D.nodes.map((a, i) => ({ i, id: a[0], n: a[1], subs: a[2], cm: a[3], bio: a[4], h: a[5], img: a[6], views: a[7], vids: a[8], q: a[9], last: a[10], stage: a[11] || 1, rel: a[12] == null ? 1 : a[12], fans: a[13] || 0, recent: a[14] || [], sc: a[15] || null }));
     const nb = N.map(() => new Map());
     D.edges.forEach(([a, b, w]) => { nb[a].set(b, w); nb[b].set(a, w); });
     N.forEach((n, i) => { n.deg = nb[i].size; n.str = [...nb[i].values()].reduce((a, b) => a + b, 0); });
@@ -159,6 +159,7 @@ form { position: relative; }
     const gemScore = (n) => n.str / Math.sqrt(n.subs + 1);
     top(N.filter((n) => n.deg >= 5 && n.subs < 50000), gemScore, 8).forEach((n) => n.roles.push('gem'));
     const sortBy = { sun: (n) => n.str, polar: (n) => n.pr, bridge: (n) => n.bt, gem: gemScore };
+    G.best = N.filter((n) => n.sc).sort((a, b) => a.sc.rank - b.sc.rank).slice(0, 15);
     G.roleList = Object.keys(ROLE).map((k) => ({ k, list: N.filter((n) => n.roles.includes(k)).sort((a, b) => sortBy[k](b) - sortBy[k](a)) }));
   }
 
@@ -222,7 +223,8 @@ form { position: relative; }
   }
   function rolesPanel() {
     const box = $('#roles'); box.hidden = !S.panel || !G; $('#rolesBtn').setAttribute('aria-pressed', String(S.panel)); if (box.hidden) return;
-    box.innerHTML = G.G.roleList.map(({ k, list }) => '<section><h2 style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</h2><p>' + ROLE[k].desc + '</p><ol>' +
+    box.innerHTML = (G.G.best.length ? '<section><h2 style="color:var(--gold)">★ 예상 효과 순위</h2><p>닿는 사람(최근 영상 조회수) × 맞는 정도(시청자·내용) × 새로움(앞 순위와 겹치지 않는 시청자) × 활동(최근에 영상을 올리는지). 높을수록 관심 있는 새 사람에게 많이 닿아요.</p><ol>' +
+      G.G.best.map((n) => '<li><button type="button" data-pick="' + n.i + '"><span>' + n.sc.rank + '. ' + esc(n.n) + (n.sc.flag.length ? ' ⚠' : '') + '</span><small>' + fmt(n.sc.ex) + '</small></button></li>').join('') + '</ol></section>' : '') + G.G.roleList.map(({ k, list }) => '<section><h2 style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</h2><p>' + ROLE[k].desc + '</p><ol>' +
       list.map((n) => '<li><button type="button" data-pick="' + n.i + '"><span>' + esc(n.n) + '</span><small>' + esc(ROLE[k].why(n)) + '</small></button></li>').join('') + '</ol></section>').join('');
   }
   const pickNode = (i) => { S.sel = i; S.solo = null; S.idle = Date.now() + 8000; tip(); };
@@ -237,6 +239,8 @@ form { position: relative; }
       '<div class="nums"><span style="color:' + gr.col + '">● ' + esc(gr.name) + '</span>' + (n.last ? '<span>최근 댓글 ' + esc(n.last) + '</span>' : '') + '</div>' +
       '<div class="nums">' + (n.stage === 2 ? '<span>2단계 · 열성 시청자 <b style="display:inline">' + n.fans + '</b>명이 구독 · 댓글 단 사람의 <b style="display:inline">' + Math.round(n.rel * 100) + '%</b>가 1단계에도 댓글</span>' : '<span>1단계 · \'' + esc(n.q) + '\' 검색으로 찾음</span>') + '</div>' +
       (n.recent.length ? '<div class="lbl">최근 영상</div><div class="bio">' + n.recent.slice(0, 4).map((t) => '· ' + esc(t)).join('<br>') + '</div>' : '') +
+      (n.sc ? '<div class="lbl">예상 효과 <b style="color:var(--gold)">' + fmt(n.sc.ex) + '</b> · ' + n.sc.rank + '위</div><div class="nums"><span><b>' + fmt(n.sc.reach) + '</b>최근 조회 중앙값</span><span><b>' + Math.round(n.sc.fit * 100) + '%</b>맞음 (시청자 ' + Math.round(n.sc.aud * 100) + '% · 내용 ' + Math.round(n.sc.con * 100) + '%)</span><span><b>' + Math.round(n.sc.nov * 100) + '%</b>새로움</span><span><b>' + Math.round((n.sc.act == null ? 1 : n.sc.act) * 100) + '%</b>활동</span></div>' +
+        (n.sc.flag.length ? '<div class="rdesc" style="color:#FFB547">⚠ 유튜브 분류에 ' + esc(n.sc.flag.join('·')) + '이(가) 있어요. 이 채널에 소개되면 앱의 인상이 그쪽으로 읽힐 수 있어요.</div>' : '') + (n.sc.last ? '<div class="nums"><span>마지막 영상 ' + esc(n.sc.last) + '</span></div>' : '') : '') +
       n.roles.map((k) => '<div class="rdesc"><span class="badge" style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</span> ' + ROLE[k].desc + '</div>').join('') +
       (near.length ? '<div class="lbl">시청자가 가장 많이 겹치는 채널</div><div class="nb">' + near.map(([j, w]) => '<button type="button" data-pick="' + j + '"><span>' + esc(G.N[j].n) + '</span><small>' + w + '명</small></button>').join('') + '</div>' : '<div class="lbl">다른 채널과 함께 댓글 단 사람이 두 명 미만이에요.</div>') +
       '<div class="row"><a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">유튜브에서 보기</a><button type="button" data-a="close">닫기</button></div>';
