@@ -10,6 +10,10 @@
   - `score.py` — 예상 효과 점수. `python3 youtube/score.py youtube/topics/<주제>.json youtube/<주제>.json` (채널당 약 1단위)
     - 예상 효과 = 닿는 사람(최근 영상 10편 조회수 중앙값) × 맞는 정도(0.6 × 시청자 겹침 + 0.4 × 주제 낱말이 든 최근 제목 비율) × 새로움(앞 순위와 겹치지 않는 시청자) × 활동(마지막 영상이 두 달 안 1, 1년 넘으면 0.1)
     - 주의: 유튜브 채널 분류에 정치·군사가 있으면 표시
+  - `recommend.py` — 채널마다 제안 재료: 최근 영상과 자료 목록(`catalogs/<주제>.json`)을 짝짓고(후보 셋), 방법(협업·자료 제공·소개 부탁·조심·보류)과 추적 주소(`from=`)를 고른다
+    - 자료 목록은 제품마다 따로 만든다. 그 길은 `python3 youtube/catalogs/theway.py <그 길 저장소> youtube/catalogs/theway.json`(장면 235개)
+    - 제안 메일·댓글 글은 화면이 만든다 — '보내는 사람'(이름·소개·연락처)을 넣으면 그 이름으로 (이 기기에만 기억)
+  - 차례: `universe.py` → `score.py` → `recommend.py`
   - `collect.py` — 첫 시험판 수집기(1단계만, 결과 `christian.json`)
   - `expand-probe.py` — 다음 단계 넓히기 시험: 여러 채널에 댓글 다는 열성 시청자의 공개 구독 목록을 따라간다
   - `index.html` — 화면. `?d=<주제>`로 자료를 고른다(기본 theway, 예: `?d=christian`)

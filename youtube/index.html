@@ -64,6 +64,19 @@ button:disabled { opacity: .5; cursor: default; }
 #hits button { width: 100%; justify-content: flex-start; border: 0; border-radius: 0; background: transparent; font-weight: 400; }
 #hits button:hover, #hits button:focus-visible { background: rgba(160,190,255,.12); }
 form { position: relative; }
+.prop { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.prop h3 { margin: 0; font-size: 13px; color: var(--gold); }
+.prop .cands { display: flex; flex-direction: column; gap: 4px; }
+.prop .cands label { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: var(--dim); cursor: pointer; }
+.prop .cands label b { color: var(--ink); }
+.prop .cands input { width: auto; height: auto; margin-top: 3px; }
+.prop pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 12px; line-height: 1.55; background: rgba(5,8,15,.5); border: 1px solid var(--line); border-radius: 10px; padding: 8px; max-height: 180px; overflow-y: auto; }
+.tip { max-height: calc(100vh - 130px); overflow-y: auto; }
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 16px; width: min(380px, calc(100vw - 32px)); backdrop-filter: blur(10px); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); margin-bottom: 10px; }
+dialog input { width: 100%; max-width: none; box-sizing: border-box; }
+dialog p { font-size: 12px; color: var(--dim); line-height: 1.5; margin: 0 0 10px; }
 </style>
 
 <canvas id="cv" aria-label="유튜브 기독교 채널 시청자 관계 3D 지도"></canvas>
@@ -71,6 +84,7 @@ form { position: relative; }
   <h1>유튜브 우주<small id="topic"></small></h1>
   <form id="go" autocomplete="off"><input id="q" placeholder="채널 이름 찾기" aria-label="채널 이름 찾기"><div id="hits" hidden></div></form>
   <button type="button" id="rolesBtn" aria-pressed="true">중요한 채널</button>
+  <button type="button" id="meBtn">보내는 사람</button>
   <div id="status">불러오는 중…</div>
 </div>
 <div class="ctl">
@@ -82,6 +96,13 @@ form { position: relative; }
 <div class="legend" id="legend"></div>
 <div class="tip" id="tip" hidden></div>
 <div class="roles" id="roles"></div>
+<dialog id="me"><form method="dialog" id="meForm">
+  <p>제안문에 들어갈 보내는 사람이에요. 이 기기에만 기억해요.</p>
+  <label>이름<input name="name" placeholder="예: 김성수" autocomplete="name"></label>
+  <label>소개 (선택)<input name="role" placeholder="예: '그 길'을 만든 사람"></label>
+  <label>연락처 (선택)<input name="contact" placeholder="이메일이나 전화"></label>
+  <div class="row" style="display:flex;gap:6px;justify-content:flex-end"><button value="cancel" formnovalidate>닫기</button><button class="primary" value="ok">저장</button></div>
+</form></dialog>
 
 <script>
 (() => {
@@ -227,9 +248,53 @@ form { position: relative; }
       G.G.best.map((n) => '<li><button type="button" data-pick="' + n.i + '"><span>' + n.sc.rank + '. ' + esc(n.n) + (n.sc.flag.length ? ' ⚠' : '') + '</span><small>' + fmt(n.sc.ex) + '</small></button></li>').join('') + '</ol></section>' : '') + G.G.roleList.map(({ k, list }) => '<section><h2 style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</h2><p>' + ROLE[k].desc + '</p><ol>' +
       list.map((n) => '<li><button type="button" data-pick="' + n.i + '"><span>' + esc(n.n) + '</span><small>' + esc(ROLE[k].why(n)) + '</small></button></li>').join('') + '</ol></section>').join('');
   }
-  const pickNode = (i) => { S.sel = i; S.solo = null; S.idle = Date.now() + 8000; tip(); };
+  const pickNode = (i) => { S.cand = 0; S.sel = i; S.solo = null; S.idle = Date.now() + 8000; tip(); };
   $('#roles').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; pickNode(+b.dataset.pick); if (innerWidth <= 640) { S.panel = false; rolesPanel(); } });
   $('#rolesBtn').addEventListener('click', () => { S.panel = !S.panel; rolesPanel(); });
+
+  /* ---- 제안: 어떤 영상에 맞춰, 무엇을, 어떤 방법으로 (보내는 사람은 누구든 — 이 기기에 기억) ---- */
+  const METHOD = {
+    collab: { name: '협업 제안', why: '작은 채널이라 직접 연락이 닿기 쉬워요. 영상에 쓸 자료를 드리고 함께 만들 거리를 제안해요.' },
+    resource: { name: '자료 제공', why: '영상 내용과 맞는 자료를 드리고, 시청자에게 소개할 만하면 설명란에 넣어 달라고 부탁해요.' },
+    feature: { name: '소개 부탁', why: '큰 채널이라 협업보다 설명란·고정 댓글·커뮤니티 글에 한 줄 소개를 부탁하는 편이 현실적이에요.' },
+    caution: { name: '조심', why: '유튜브 분류에 정치가 있어요. 이 채널에 소개되면 제품의 인상이 그쪽으로 읽힐 수 있어 먼저 따져 보세요.' },
+    hold: { name: '보류', why: '최근에 영상을 올리지 않는 채널이에요. 지금은 연락해도 답이 오기 어려워요.' },
+  };
+  // 조사: 끝의 따옴표·괄호는 건너뛰고 마지막 한글 글자의 받침으로 고른다 ('그 길'을)
+  const josa = (w, a, b) => { const m = String(w).match(/([가-힣])[^가-힣]*$/); if (!m) return w + a + '(' + b + ')'; return w + ((m[1].charCodeAt(0) - 0xAC00) % 28 ? a : b); };
+  const loadMe = () => { try { return JSON.parse(localStorage.getItem('skymap-sender') || '{}'); } catch (e) { return {}; } };
+  const saveMe = (v) => { try { localStorage.setItem('skymap-sender', JSON.stringify(v)); } catch (e) {} };
+  let ME = loadMe();
+  function openMe() { const f = $('#meForm'); f.name.value = ME.name || ''; f.role.value = ME.role || ''; f.contact.value = ME.contact || ''; $('#me').showModal(); }
+  $('#meBtn').addEventListener('click', openMe);
+  $('#me').addEventListener('close', () => { if ($('#me').returnValue !== 'ok') return; const f = $('#meForm'); ME = { name: f.name.value.trim(), role: f.role.value.trim(), contact: f.contact.value.trim() }; saveMe(ME); if (S.sel != null) tip(); });
+  function letters(n, it, m) {
+    const P = G.D.product || {}, who = ME.name || '[보내는 사람]';
+    const what = it.group ? it.group + ' — ' + it.title + (it.where ? ' (' + it.where + ')' : '') : P.name;
+    const sign = '\n\n' + who + ' 드림' + (ME.contact ? '\n' + ME.contact : '');
+    const head = n.n + ' 운영자님께,\n\n안녕하세요. ' + (ME.role ? ME.role + ' ' : '') + who + '입니다.\n최근 올리신 「' + it.video + '」 잘 보았습니다.\n\n';
+    const about = '저는 ' + josa(P.about + " '" + P.name + "'", '을', '를') + ' 만들고 있습니다. 이 영상과 맞닿은 장면이 있어 소개드립니다.\n· ' + what + '\n· ' + it.url + '\n\n';
+    const ask = { collab: (P.offer ? P.offer + ' ' : '') + '함께 만들어 볼 만한 것이 있다면 편하게 말씀 주세요.',
+      resource: (P.offer ? P.offer + ' ' : '') + '시청자분들께 도움이 될 것 같으시면 설명란에 소개해 주셔도 감사하겠습니다.',
+      feature: '시청자분들께 도움이 될 것 같으시면 설명란이나 커뮤니티 글에 한 줄 소개해 주시면 큰 힘이 되겠습니다. ' + (P.offer || ''),
+      caution: (P.offer ? P.offer + ' ' : '') + '시청자분들께 도움이 될 것 같으시면 소개해 주셔도 감사하겠습니다.' }[m] || '';
+    const mail = '제목: [' + P.name + '] 「' + it.video.slice(0, 30) + (it.video.length > 30 ? '…' : '') + '」에 함께 보시면 좋을 ' + (it.group ? it.title : P.name) + '\n\n' + head + about + ask.trim() + sign;
+    const comment = it.group ? josa('「' + it.title + '」', '을', '를') + ' 실제 장소를 따라 지도 위에서 걸으며 볼 수 있는 무료 앱이 있어 나눠요(' + P.name + ' · ' + it.group + '). ' + it.url : P.about + ' ' + josa("'" + P.name + "'", '이', '가') + ' 있어 나눠요. ' + it.url;
+    return { mail, comment };
+  }
+  function proposal(n) {
+    const r = G.D.nodes[n.i][16]; if (!r) return '';
+    const m = r.method, it = r.items[Math.min(S.cand || 0, r.items.length - 1)];
+    let h = '<div class="prop"><h3>제안 · ' + METHOD[m].name + '</h3><div class="rdesc">' + METHOD[m].why + '</div>';
+    if (r.items.length > 1 || r.items[0].group) h += '<div class="lbl">맞춘 영상과 장면 (바꿔 고를 수 있어요)</div><div class="cands">' + r.items.map((x, k) => '<label><input type="radio" name="cand" value="' + k + '"' + (x === it ? ' checked' : '') + '><span>「' + esc(x.video) + '」 → <b>' + esc(x.group ? x.group + ' · ' + x.title : (G.D.product || {}).name) + '</b>' + (x.hit && x.hit.length ? ' <span style="opacity:.7">(' + esc(x.hit.join('·')) + ')</span>' : '') + '</span></label>').join('') + '</div>';
+    else h += '<div class="rdesc">최근 영상과 딱 맞는 장면을 찾지 못해 첫 화면 주소를 넣었어요.</div>';
+    if (m === 'hold') return h + '</div>';
+    const L = letters(n, it, m);
+    h += (ME.name ? '' : '<div class="rdesc" style="color:#FFB547">보내는 사람이 비어 있어요. <button type="button" data-a="me" style="height:26px">보내는 사람 넣기</button></div>') +
+      '<div class="lbl">제안 메일</div><pre id="mailTx">' + esc(L.mail) + '</pre><div class="row"><button type="button" data-copy="mailTx" data-label="메일 복사">메일 복사</button></div>' +
+      '<div class="lbl">댓글 (그 영상에 실제로 도움이 될 때만, 채널마다 한 번)</div><pre id="cmTx">' + esc(L.comment) + '</pre><div class="row"><button type="button" data-copy="cmTx" data-label="댓글 복사">댓글 복사</button><button type="button" data-copy="urlTx" data-label="추적 주소 복사">추적 주소 복사</button><span id="urlTx" hidden>' + esc(it.url) + '</span></div></div>';
+    return h;
+  }
   function tip() {
     const box = $('#tip'); if (S.sel == null) { box.hidden = true; return; }
     const n = G.N[S.sel], gr = G.G[n.g], url = 'https://www.youtube.com/' + (n.h ? n.h : 'channel/' + n.id);
@@ -242,10 +307,13 @@ form { position: relative; }
       (n.sc ? '<div class="lbl">예상 효과 <b style="color:var(--gold)">' + fmt(n.sc.ex) + '</b> · ' + n.sc.rank + '위</div><div class="nums"><span><b>' + fmt(n.sc.reach) + '</b>최근 조회 중앙값</span><span><b>' + Math.round(n.sc.fit * 100) + '%</b>맞음 (시청자 ' + Math.round(n.sc.aud * 100) + '% · 내용 ' + Math.round(n.sc.con * 100) + '%)</span><span><b>' + Math.round(n.sc.nov * 100) + '%</b>새로움</span><span><b>' + Math.round((n.sc.act == null ? 1 : n.sc.act) * 100) + '%</b>활동</span></div>' +
         (n.sc.flag.length ? '<div class="rdesc" style="color:#FFB547">⚠ 유튜브 분류에 ' + esc(n.sc.flag.join('·')) + '이(가) 있어요. 이 채널에 소개되면 앱의 인상이 그쪽으로 읽힐 수 있어요.</div>' : '') + (n.sc.last ? '<div class="nums"><span>마지막 영상 ' + esc(n.sc.last) + '</span></div>' : '') : '') +
       n.roles.map((k) => '<div class="rdesc"><span class="badge" style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</span> ' + ROLE[k].desc + '</div>').join('') +
+      proposal(n) +
       (near.length ? '<div class="lbl">시청자가 가장 많이 겹치는 채널</div><div class="nb">' + near.map(([j, w]) => '<button type="button" data-pick="' + j + '"><span>' + esc(G.N[j].n) + '</span><small>' + w + '명</small></button>').join('') + '</div>' : '<div class="lbl">다른 채널과 함께 댓글 단 사람이 두 명 미만이에요.</div>') +
       '<div class="row"><a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">유튜브에서 보기</a><button type="button" data-a="close">닫기</button></div>';
     box.hidden = false;
   }
+  $('#tip').addEventListener('change', (e) => { if (e.target.name === 'cand') { S.cand = +e.target.value; const y = $('#tip').scrollTop; tip(); $('#tip').scrollTop = y; } });
+  $('#tip').addEventListener('click', (e) => { const cp = e.target.closest('[data-copy]'); if (cp) { const t = $('#' + cp.dataset.copy).textContent; navigator.clipboard.writeText(t).then(() => { cp.textContent = '복사했어요'; setTimeout(() => { cp.textContent = cp.dataset.label; }, 1500); }, () => { cp.textContent = '복사가 막혔어요 — 글을 직접 골라 복사해 주세요'; }); return; } if (e.target.closest('[data-a=me]')) { openMe(); return; } });
   $('#tip').addEventListener('click', (e) => { const p = e.target.closest('[data-pick]'); if (p) return pickNode(+p.dataset.pick); const a = e.target.closest('[data-a]'); if (a && a.dataset.a === 'close') { S.sel = null; tip(); } });
   // 채널 이름 찾기
   const hits = $('#hits');
@@ -268,7 +336,7 @@ form { position: relative; }
     if (ptr.size === 2 && st.pinch) { const d = Math.hypot(...[...ptr.values()].reduce((a, b) => [a[0] - b[0], a[1] - b[1]])); S.dist = Math.min(2600, Math.max(250, st.dist * st.pinch / d)); moved = true; return; }
     if (st && st.x != null) { const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 5) moved = true; S.yaw = st.yaw + dx * .008; S.pitch = Math.max(-1.3, Math.min(1.3, st.pitch + dy * .006)); } });
   cv.addEventListener('pointerup', (e) => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); S.idle = Date.now() + 4000; if (ptr.size) return; S.drag = false; if (moved || !G) return;
-    const n = pick(e); S.sel = n ? n.i : null; tip(); });
+    const n = pick(e); S.sel = n ? n.i : null; S.cand = 0; tip(); });
   cv.addEventListener('pointercancel', (e) => { ptr.delete(e.pointerId); S.drag = false; });
   cv.addEventListener('wheel', (e) => { e.preventDefault(); S.dist = Math.min(2600, Math.max(250, S.dist * (e.deltaY > 0 ? 1.12 : 1 / 1.12))); S.idle = Date.now() + 4000; }, { passive: false });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { S.sel = null; S.solo = null; hits.hidden = true; tip(); } });
