@@ -68,7 +68,7 @@ form { position: relative; }
 
 <canvas id="cv" aria-label="유튜브 기독교 채널 시청자 관계 3D 지도"></canvas>
 <div class="top">
-  <h1>유튜브 우주<small>한국 설교·찬양·성경 채널</small></h1>
+  <h1>유튜브 우주<small id="topic"></small></h1>
   <form id="go" autocomplete="off"><input id="q" placeholder="채널 이름 찾기" aria-label="채널 이름 찾기"><div id="hits" hidden></div></form>
   <button type="button" id="rolesBtn" aria-pressed="true">중요한 채널</button>
   <div id="status">불러오는 중…</div>
@@ -95,7 +95,7 @@ form { position: relative; }
   /* ---- 배치: 같은 사람이 댓글을 다는 채널끼리 무리(은하)로 묶어 구 위에 흩고 힘으로 다듬는다 ---- */
   // 블루스카이 판과 달리 출발 계정이 없다: 모든 채널이 별이고, 선은 방향 없이 '함께 댓글 단 사람 수'(w)
   function layout(D) {
-    const N = D.nodes.map((a, i) => ({ i, id: a[0], n: a[1], subs: a[2], cm: a[3], bio: a[4], h: a[5], img: a[6], views: a[7], vids: a[8], q: a[9], last: a[10] }));
+    const N = D.nodes.map((a, i) => ({ i, id: a[0], n: a[1], subs: a[2], cm: a[3], bio: a[4], h: a[5], img: a[6], views: a[7], vids: a[8], q: a[9], last: a[10], stage: a[11] || 1, rel: a[12] == null ? 1 : a[12], fans: a[13] || 0, recent: a[14] || [] }));
     const nb = N.map(() => new Map());
     D.edges.forEach(([a, b, w]) => { nb[a].set(b, w); nb[b].set(a, w); });
     N.forEach((n, i) => { n.deg = nb[i].size; n.str = [...nb[i].values()].reduce((a, b) => a + b, 0); });
@@ -216,7 +216,8 @@ form { position: relative; }
     G = layout(D);
     G.famous = new Set(G.N.slice().sort((a, b) => b.str - a.str).slice(0, 30).map((n) => n.i));
     S.sel = null; S.solo = null; $('#tip').hidden = true; rolesPanel();
-    status('채널 <b>' + G.N.length + '</b>개 · 서로 시청자가 겹치는 선 <b>' + D.edges.length.toLocaleString() + '</b>줄 · 무리 <b>' + G.G.filter((g) => !g.other).length + '</b>개 · 댓글 단 사람 <b>' + D.people.toLocaleString() + '</b>명 중 두 채널 이상 <b>' + D.multi.toLocaleString() + '</b>명 <span style="opacity:.7">(' + esc(D.at) + ' 기준, 채널마다 최근 댓글 300개)</span>');
+    const s2 = G.N.filter((n) => n.stage === 2).length; $('#topic').textContent = D.topic || ''; document.title = '유튜브 우주 · ' + (D.topic || '');
+    status('채널 <b>' + G.N.length + '</b>개' + (s2 ? ' (검색으로 찾은 <b>' + (G.N.length - s2) + '</b> · 열성 시청자의 구독을 따라 넓힌 <b>' + s2 + '</b>)' : '') + ' · 서로 시청자가 겹치는 선 <b>' + D.edges.length.toLocaleString() + '</b>줄 · 무리 <b>' + G.G.filter((g) => !g.other).length + '</b>개 · 댓글 단 사람 <b>' + D.people.toLocaleString() + '</b>명 중 두 채널 이상 <b>' + D.multi.toLocaleString() + '</b>명 <span style="opacity:.7">(' + esc(D.at) + ' 기준, 채널마다 최근 댓글 300개)</span>');
     $('#legend').innerHTML = G.G.map((g) => '<span data-g="' + g.k + '"><i style="background:' + g.col + '"></i>' + esc(g.name) + ' ' + g.size + '</span>').join('') + '<span>· 별이 클수록 구독자가 많아요</span>';
   }
   function rolesPanel() {
@@ -234,6 +235,8 @@ form { position: relative; }
     box.innerHTML = '<div class="head">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" onerror="this.remove()">' : '') + '<div><div class="name">' + esc(n.n) + '</div><div class="handle">' + esc(n.h || n.id) + '</div></div></div>' + (n.bio ? '<div class="bio">' + esc(n.bio) + '</div>' : '') +
       '<div class="nums"><span><b>' + fmt(n.subs) + '</b>구독자</span><span><b>' + n.vids.toLocaleString() + '</b>영상</span><span><b>' + n.cm + '</b>댓글 단 사람</span><span><b>' + n.deg + '</b>이어진 채널</span></div>' +
       '<div class="nums"><span style="color:' + gr.col + '">● ' + esc(gr.name) + '</span>' + (n.last ? '<span>최근 댓글 ' + esc(n.last) + '</span>' : '') + '</div>' +
+      '<div class="nums">' + (n.stage === 2 ? '<span>2단계 · 열성 시청자 <b style="display:inline">' + n.fans + '</b>명이 구독 · 댓글 단 사람의 <b style="display:inline">' + Math.round(n.rel * 100) + '%</b>가 1단계에도 댓글</span>' : '<span>1단계 · \'' + esc(n.q) + '\' 검색으로 찾음</span>') + '</div>' +
+      (n.recent.length ? '<div class="lbl">최근 영상</div><div class="bio">' + n.recent.slice(0, 4).map((t) => '· ' + esc(t)).join('<br>') + '</div>' : '') +
       n.roles.map((k) => '<div class="rdesc"><span class="badge" style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</span> ' + ROLE[k].desc + '</div>').join('') +
       (near.length ? '<div class="lbl">시청자가 가장 많이 겹치는 채널</div><div class="nb">' + near.map(([j, w]) => '<button type="button" data-pick="' + j + '"><span>' + esc(G.N[j].n) + '</span><small>' + w + '명</small></button>').join('') + '</div>' : '<div class="lbl">다른 채널과 함께 댓글 단 사람이 두 명 미만이에요.</div>') +
       '<div class="row"><a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">유튜브에서 보기</a><button type="button" data-a="close">닫기</button></div>';
@@ -267,6 +270,6 @@ form { position: relative; }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { S.sel = null; S.solo = null; hits.hidden = true; tip(); } });
 
   requestAnimationFrame(frame);
-  fetch('yt.json').then((r) => r.json()).then(show).catch((e) => { console.error(e); status('지도 자료를 불러오지 못했어요.'); });
+  fetch((new URLSearchParams(location.search).get('d') || 'theway') + '.json').then((r) => r.json()).then(show).catch((e) => { console.error(e); status('지도 자료를 불러오지 못했어요.'); });
 })();
 </script>

@@ -3,9 +3,13 @@
 누가 누구와 이어져 있는지를 3D 은하로 펼쳐, 홍보할 자리(태양·북극성·웜홀·숨은 보석)를 찾는 도구.
 
 - `youtube/` — 한국 설교·찬양·성경 유튜브 채널. 같은 사람이 댓글을 다는 정도로 채널을 잇는다(구독 목록은 대부분 비공개라).
-  - `collect.py` — 수집기. `YOUTUBE_API_KEY=… python3 youtube/collect.py youtube/yt.json` (하루 무료 한도 10,000단위 중 약 1,900)
+  - `universe.py` — 주제와 상관없는 수집기. `YOUTUBE_API_KEY=… python3 youtube/universe.py youtube/topics/<주제>.json youtube/<주제>.json`
+    - 1단계: 주제 파일의 검색어로 채널을 모은다. 2단계: 1단계 채널 둘 이상에 댓글 단 열성 시청자의 공개 구독을 따라 넓히고,
+      '겹침 비율'(그 채널 댓글 작성자 중 1단계에도 댓글 단 사람의 비율, 4% 이상)로 거른다 — 낱말로 거르지 않아 어떤 주제든 쓸 수 있다
+    - 받은 것은 `youtube/cache/`(저장소에 올리지 않음)에 남아, 한도가 차서 멈춰도 다음 날 이어 간다. 그 길 주제 한 번에 약 3,100단위
+  - `collect.py` — 첫 시험판 수집기(1단계만, 결과 `christian.json`)
   - `expand-probe.py` — 다음 단계 넓히기 시험: 여러 채널에 댓글 다는 열성 시청자의 공개 구독 목록을 따라간다
-  - `index.html` + `yt.json` — 화면 (정적 파일, 아무 웹 서버로 연다)
+  - `index.html` — 화면. `?d=<주제>`로 자료를 고른다(기본 theway, 예: `?d=christian`)
 - `bluesky/` — 블루스카이 팔로우 우주(첫 시험판, 조지 타케이에서 출발). `fetch.py <핸들>` → `sky.json`
 
 ## 역할
