@@ -1,0 +1,293 @@
+<meta charset="utf-8">
+<title>팔로우 우주</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 화면 하나를 채운 밤하늘 캔버스 + 위 왼쪽 출발 칸, 아래 고른 별 카드 (가지의 3D 전체 지도를 그대로 옮김) */
+:root {
+  --sky: #05080F; --sky2: #13233A; --ink: #E6EEFF; --dim: #8FA3C7; --line: rgba(160,190,255,.25);
+  --panel: rgba(14,24,42,.82); --gold: #FFE68C; --bsky: #4C9BFF;
+  --f-ui: "Noto Sans KR", system-ui, sans-serif; --f-num: "Space Grotesk", "Noto Sans KR", sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--sky); color: var(--ink); font-family: var(--f-ui); overflow: hidden; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#cv:active { cursor: grabbing; }
+.top { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; pointer-events: none; }
+.top > * { pointer-events: auto; }
+h1 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -.01em; }
+h1 small { font-weight: 400; color: var(--dim); font-size: 12px; margin-left: 6px; }
+form { display: flex; gap: 6px; }
+input { width: 210px; max-width: 52vw; height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+button, .btn { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; text-decoration: none; backdrop-filter: blur(6px); }
+button.primary { background: var(--bsky); border-color: var(--bsky); color: #fff; }
+button:focus-visible, input:focus-visible, .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+button:disabled { opacity: .5; cursor: default; }
+#status { width: 100%; font-size: 12px; color: var(--dim); line-height: 1.5; }
+#status b { color: var(--ink); font-family: var(--f-num); }
+.ctl { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 112px); display: flex; flex-direction: column; gap: 6px; }
+.ctl button { min-width: 44px; justify-content: center; }
+.legend { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: min(560px, 70vw); font-size: 12px; color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.tip { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: min(360px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; backdrop-filter: blur(10px); z-index: 3; }
+.tip .name { font-size: 16px; font-weight: 900; text-wrap: balance; }
+.tip .handle { font-family: var(--f-num); font-size: 13px; color: var(--bsky); overflow-wrap: anywhere; }
+.tip .bio { font-size: 13px; color: var(--dim); line-height: 1.55; overflow-wrap: anywhere; }
+.tip .nums { display: flex; gap: 14px; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
+.tip .nums b { font-family: var(--f-num); color: var(--ink); font-size: 14px; display: block; font-variant-numeric: tabular-nums; }
+.tip .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.roles { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 96px); bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); width: min(300px, calc(100vw - 32px)); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(10px); z-index: 2; }
+.roles h2 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.roles p { margin: 2px 0 6px; font-size: 12px; color: var(--dim); line-height: 1.5; }
+.roles ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.roles li button { width: 100%; height: auto; min-height: 30px; padding: 4px 8px; justify-content: space-between; gap: 8px; background: transparent; border-color: transparent; font-weight: 700; text-align: left; }
+.roles li button:hover { border-color: var(--line); }
+.roles li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.roles li small { color: var(--dim); font-weight: 400; font-family: var(--f-num); font-variant-numeric: tabular-nums; flex: none; }
+.badge { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.tip .rdesc { font-size: 12px; color: var(--dim); line-height: 1.5; }
+@media (max-width: 640px) { .legend { display: none; } .ctl { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); flex-direction: row; } .tip { bottom: calc(env(safe-area-inset-bottom, 0px) + 60px); } }
+@media (prefers-reduced-motion: reduce) { #cv { scroll-behavior: auto; } }
+</style>
+
+<canvas id="cv" aria-label="블루스카이 팔로우 관계 3D 지도"></canvas>
+<div class="top">
+  <h1>팔로우 우주<small>Bluesky</small></h1>
+  <form id="go"><input id="handle" placeholder="핸들 (예: georgetakei.bsky.social)" autocomplete="off" aria-label="출발할 블루스카이 핸들"><button class="primary" type="submit">출발</button></form>
+  <button type="button" id="rolesBtn" aria-pressed="true">중요한 사람</button>
+  <div id="status">불러오는 중…</div>
+</div>
+<div class="ctl">
+  <button type="button" data-c="in" aria-label="크게">+</button>
+  <button type="button" data-c="out" aria-label="작게">−</button>
+  <button type="button" data-c="spin" aria-pressed="true">회전</button>
+  <button type="button" data-c="fit">처음</button>
+</div>
+<div class="legend" id="legend"></div>
+<div class="tip" id="tip" hidden></div>
+<div class="roles" id="roles"></div>
+
+<script>
+(() => {
+  const API = 'https://public.api.bsky.app/xrpc/';
+  const PAL = ['#5B9BFF', '#3DDC97', '#FFB547', '#B58CFF', '#FF7A8A', '#3FD0C9', '#E3E36B', '#FF9F5B', '#9DB4FF'];
+  const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+  let G = null, live = null;   // live: 실시간 API가 되는지 (Artifact 미리보기에서는 막힌다)
+  const S = { showRoles: true, panel: innerWidth > 640, yaw: .6, pitch: -.3, dist: 900, sel: null, still: false, idle: 0, solo: null };
+  const status = (h) => { $('#status').innerHTML = h; };
+
+  /* ---- 데이터 ---- */
+  async function api(m, q) {
+    const u = new URL(API + m); Object.entries(q).forEach(([k, v]) => [].concat(v).forEach((x) => u.searchParams.append(k, x)));
+    const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json();
+  }
+  async function follows(actor, pages) {
+    let out = [], cursor;
+    for (let i = 0; i < pages; i++) { const d = await api('app.bsky.graph.getFollows', Object.assign({ actor, limit: 100 }, cursor ? { cursor } : {})); out = out.concat(d.follows || []); cursor = d.cursor; if (!cursor) break; }
+    return out;
+  }
+  async function pool(list, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) { const k = i++; try { await fn(list[k], k); } catch (e) {} } })); }
+  async function canLive() {
+    if (live != null) return live;
+    try { await api('app.bsky.actor.getProfile', { actor: 'bsky.app' }); live = true; } catch (e) { live = false; }
+    return live;
+  }
+  // 핸들 하나에서 출발: 그 사람이 팔로우하는 계정(최대 300) + 그들끼리 누가 누구를 팔로우하는지
+  async function build(handle) {
+    status('<b>' + esc(handle) + '</b> 찾는 중…');
+    const me = await api('app.bsky.actor.getProfile', { actor: handle });
+    const fl = await follows(me.did, 3);
+    const nodes = [me].concat(fl), idx = new Map(nodes.map((p, i) => [p.did, i])), edges = [];
+    for (let i = 0; i < fl.length; i += 25) { const d = await api('app.bsky.actor.getProfiles', { actors: fl.slice(i, i + 25).map((p) => p.did) }); (d.profiles || []).forEach((p) => { nodes[idx.get(p.did)] = p; }); }
+    let done = 0;
+    await pool(fl, 6, async (p) => { const fs = await follows(p.did, 2); fs.forEach((f) => { if (idx.has(f.did)) edges.push([idx.get(p.did), idx.get(f.did)]); }); done++; if (done % 10 === 0) status('별 사이를 잇는 중… <b>' + done + '</b> / ' + fl.length); });
+    fl.forEach((p) => edges.push([0, idx.get(p.did)]));
+    return { seed: me.handle, at: new Date().toISOString().slice(0, 10), nodes: nodes.map((p) => [p.handle, p.displayName || '', p.followersCount || 0, p.followsCount || 0, (p.description || '').slice(0, 140)]), edges };
+  }
+
+  /* ---- 배치: 서로 많이 팔로우하는 무리(은하)를 찾아 구 위에 흩고 힘으로 다듬는다 ---- */
+  function layout(D) {
+    const N = D.nodes.map((a, i) => ({ i, h: a[0], n: a[1] || a[0], fol: a[2], fw: a[3], bio: a[4], out: new Set(), inn: new Set() }));
+    D.edges.forEach(([a, b]) => { if (a !== b && N[a] && N[b]) { N[a].out.add(b); N[b].inn.add(a); } });
+    const nb = N.map((n) => { const m = new Map(); n.out.forEach((j) => { if (j) m.set(j, (m.get(j) || 0) + 1); }); n.inn.forEach((j) => { if (j) m.set(j, (m.get(j) || 0) + 1); }); return m; });
+    // 무리 찾기: 모듈러리티를 키우는 쪽으로 한 사람씩 옮기기 (루뱅의 첫 단계, 순서 고정이라 늘 같은 결과)
+    const deg = nb.map((m) => [...m.values()].reduce((a, b) => a + b, 0)), m2 = deg.reduce((a, b) => a + b, 0) || 1, GAM = 1.15;
+    const lab = N.map((n) => n.i), tot = deg.slice();
+    for (let pass = 0; pass < 8; pass++) { let mv = 0;
+      for (let i = 1; i < N.length; i++) { const c = new Map(); nb[i].forEach((w, j) => c.set(lab[j], (c.get(lab[j]) || 0) + w));
+        const own = lab[i]; tot[own] -= deg[i]; let best = own, bg = (c.get(own) || 0) - GAM * tot[own] * deg[i] / m2;
+        c.forEach((w, l) => { const gn = w - GAM * tot[l] * deg[i] / m2; if (gn > bg + 1e-9) { bg = gn; best = l; } });
+        lab[i] = best; tot[best] += deg[i]; if (best !== own) mv++; }
+      if (!mv) break; }
+    const size = new Map(); for (let i = 1; i < N.length; i++) size.set(lab[i], (size.get(lab[i]) || 0) + 1);
+    const big = [...size.entries()].filter(([, s]) => s >= 6).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([l]) => l);
+    const G = big.map((l, k) => ({ k, col: PAL[k], members: [] })); G.push({ k: G.length, col: '#8C96AA', members: [], other: true });
+    N.forEach((n, i) => { if (!i) return; const k = big.indexOf(lab[i]); n.g = k < 0 ? G.length - 1 : k; G[n.g].members.push(n); });
+    if (!G[G.length - 1].members.length) G.pop();
+    G.forEach((g) => { const top = g.members.slice().sort((a, b) => b.inn.size - a.inn.size)[0]; g.name = g.other ? '흩어진 별' : (top ? top.n : '') + ' 무리'; g.size = g.members.length; });
+    // 은하 중심: 구 위에 고르게 (피보나치)
+    G.forEach((g, k) => { const t = (k + .5) / G.length, y = 1 - 2 * t, r = Math.sqrt(1 - y * y), a = k * 2.399963; g.c = [Math.cos(a) * r * 380, y * 260, Math.sin(a) * r * 380]; });
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5;
+    N.forEach((n, i) => { n.p = i ? G[n.g].c.map((v) => v + rnd() * 160) : [0, 0, 0]; });
+    const L = []; N.forEach((n, i) => { if (i) n.out.forEach((j) => { if (j && (j > i || !N[j].out.has(i))) L.push([i, j, N[j].out.has(i)]); }); });
+    for (let it = 0; it < 140; it++) {
+      for (let i = 1; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const p = N[i].p, q = N[j].p, dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2], d2 = dx * dx + dy * dy + dz * dz + .01; if (d2 > 40000) continue; const f = 900 / d2 * .02; p[0] += dx * f; p[1] += dy * f; p[2] += dz * f; q[0] -= dx * f; q[1] -= dy * f; q[2] -= dz * f; }
+      L.forEach(([a, b]) => { const p = N[a].p, q = N[b].p, d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], len = Math.hypot(...d) + .01, f = (len - 90) * .004 / len; for (let k = 0; k < 3; k++) { p[k] += d[k] * f; q[k] -= d[k] * f; } });
+      N.forEach((n, i) => { if (!i) return; const c = G[n.g].c; for (let k = 0; k < 3; k++) n.p[k] += (c[k] - n.p[k]) * .07; });
+    }
+    // 은하 이름은 실제로 모인 자리(무게중심) 위에
+    G.forEach((g) => { if (!g.members.length) return; const c = [0, 0, 0]; g.members.forEach((n) => { for (let k = 0; k < 3; k++) c[k] += n.p[k] / g.members.length; }); g.c = c; g.top = Math.min(...g.members.map((n) => n.p[1])); });
+    const faint = L.filter((l) => l[2]).sort(() => 0).slice(0, 2500);   // 맞팔만 옅게
+    roles(N, G, nb);
+    return { D, N, G, L, faint };
+  }
+
+  /* ---- 역할: 자리와 특징에 따라 이름을 붙인다 ---- */
+  const ROLE = {
+    sun: { icon: '☀', name: '태양', col: '#FFD25A', desc: '은하마다 가장 많은 사람이 팔로우하는 중심. 그 무리의 얼굴이에요.', why: (n) => '이 우주의 ' + n.indeg + '명이 팔로우' },
+    polar: { icon: '✦', name: '북극성', col: '#9FE7FF', desc: '영향력 있는 사람들이 바라보는 사람. 수보다 누가 팔로우하는지를 봐요(페이지랭크).', why: (n) => '영향력 ' + Math.round(n.pr * 1000) / 10 },
+    bridge: { icon: '◎', name: '웜홀', col: '#D9A6FF', desc: '서로 다른 은하를 잇는 길목. 이 사람이 나누면 소식이 다른 무리로 넘어가요.', why: (n) => n.span + '개 은하와 이어짐' },
+    gem: { icon: '◆', name: '숨은 보석', col: '#7CF2B8', desc: '팔로워는 많지 않은데 이 우주 사람들이 믿고 보는 사람. 연락이 닿기 쉬워요.', why: (n) => '팔로워 ' + fmt(n.fol) + '에 ' + n.indeg + '명' },
+  };
+  function roles(N, G, nb) {
+    const R = N.length, adj = nb.map((m) => [...m.keys()]);
+    N.forEach((n) => { n.roles = []; n.indeg = [...n.inn].filter((j) => j).length; });
+    // 페이지랭크 (출발점은 모두와 이어져 있어 뺀다)
+    let pr = new Float64Array(R).fill(1 / R);
+    for (let it = 0; it < 40; it++) { const nx = new Float64Array(R).fill(.15 / R); N.forEach((n, i) => { if (!i) return; const o = [...n.out].filter((j) => j); o.forEach((j) => { nx[j] += .85 * pr[i] / o.length; }); }); pr = nx; }
+    // 매개 중심성 (브란데스): 얼마나 많은 최단 길이 이 사람을 지나는지
+    const bt = new Float64Array(R);
+    for (let s0 = 1; s0 < R; s0++) {
+      const st = [], P = Array.from({ length: R }, () => []), sg = new Float64Array(R), d = new Int32Array(R).fill(-1), q = [s0]; sg[s0] = 1; d[s0] = 0;
+      for (let h = 0; h < q.length; h++) { const v = q[h]; st.push(v); adj[v].forEach((w) => { if (d[w] < 0) { d[w] = d[v] + 1; q.push(w); } if (d[w] === d[v] + 1) { sg[w] += sg[v]; P[w].push(v); } }); }
+      const dl = new Float64Array(R); for (let k = st.length - 1; k >= 0; k--) { const w = st[k]; P[w].forEach((v) => { dl[v] += sg[v] / sg[w] * (1 + dl[w]); }); if (w !== s0) bt[w] += dl[w]; }
+    }
+    N.forEach((n, i) => { n.pr = pr[i] * R / 10; n.bt = bt[i]; n.span = new Set(adj[i].map((j) => N[j].g)).size; });
+    const body = N.slice(1), top = (arr, f, k) => arr.slice().sort((a, b) => f(b) - f(a)).slice(0, k);
+    G.forEach((g) => { if (g.other || g.size < 8) return; const s = top(g.members, (n) => n.indeg, 1)[0]; if (s) s.roles.push('sun'); });
+    top(body, (n) => n.pr, 6).forEach((n) => n.roles.push('polar'));
+    top(body, (n) => n.bt, 6).forEach((n) => n.roles.push('bridge'));
+    top(body.filter((n) => n.indeg >= 25), (n) => n.indeg / Math.sqrt(n.fol + 1), 6).forEach((n) => n.roles.push('gem'));
+    G.roleList = Object.keys(ROLE).map((k) => ({ k, list: body.filter((n) => n.roles.includes(k)).sort((a, b) => k === 'sun' ? b.indeg - a.indeg : k === 'polar' ? b.pr - a.pr : k === 'bridge' ? b.bt - a.bt : b.indeg / Math.sqrt(b.fol + 1) - a.indeg / Math.sqrt(a.fol + 1)) }));
+  }
+
+  /* ---- 그리기 (가지 전체 지도의 frame 그대로) ---- */
+  const cv = $('#cv'), ctx = cv.getContext('2d');
+  const stars = Array.from({ length: 220 }, (_, i) => [((i * 97) % 1000) / 1000, ((i * 61 + 13) % 1000) / 1000, ((i * 37) % 10) / 10]);
+  let W = 0, H = 0, proj = [];
+  const wrap = (t, per) => { t = String(t); return t.length <= per ? [t] : [t.slice(0, per - 1) + '…']; };
+  function hotSet() {
+    if (!G || S.sel == null) return null; const n = G.N[S.sel], s = new Set([S.sel]); n.out.forEach((j) => s.add(j)); n.inn.forEach((j) => s.add(j));
+    // 이름표는 그중 팔로워가 많은 20명만 (다 쓰면 겹쳐 읽히지 않는다)
+    s.named = new Set([...s].sort((a, b) => G.N[b].fol - G.N[a].fol).slice(0, 20)); return s;
+  }
+  function frame() {
+    const rw = innerWidth, rh = innerHeight, dpr = devicePixelRatio || 1;
+    if (rw !== W || rh !== H) { W = rw; H = rh; cv.width = W * dpr; cv.height = H * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!S.still && !S.drag && Date.now() > S.idle) S.yaw += .0015;
+    const g = ctx.createRadialGradient(W * .5, H * .45, 0, W * .5, H * .5, Math.max(W, H) * .75); g.addColorStop(0, '#13233A'); g.addColorStop(1, '#05080F');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    stars.forEach((s) => { const x = ((s[0] * W + S.yaw * 30 * (s[2] + .3)) % W + W) % W, y = s[1] * H; ctx.fillStyle = 'rgba(255,255,255,' + (.15 + s[2] * .5) + ')'; ctx.fillRect(x, y, s[2] > .7 ? 1.6 : 1, s[2] > .7 ? 1.6 : 1); });
+    if (!G) return requestAnimationFrame(frame);
+    const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), fl = Math.min(W, H) * 1.1;
+    const pj = (v) => { const x = v[0] * cy - v[2] * sy, z0 = v[0] * sy + v[2] * cy, y = v[1] * cp - z0 * sp, z = v[1] * sp + z0 * cp + S.dist; const k = fl / Math.max(60, z); return { x: W / 2 + x * k, y: H / 2 + y * k, k, z }; };
+    const hot = hotSet(), solo = S.solo;
+    // 은하 이름 (떠 있는 큰 글자)
+    ctx.textAlign = 'center';
+    G.G.forEach((gr) => { if (gr.other || gr.size < 20) return; const p = pj([gr.c[0], gr.top - 40, gr.c[2]]); ctx.font = '900 ' + Math.round(22 * p.k) + 'px "Noto Sans KR", sans-serif'; ctx.fillStyle = gr.col + (solo != null && solo !== gr.k ? '22' : '55'); ctx.fillText(gr.name, p.x, p.y); });
+    proj = G.N.map((n) => Object.assign(pj(n.p), { n }));
+    // 옅은 맞팔 선
+    if (!hot) { ctx.strokeStyle = 'rgba(140,180,255,.06)'; ctx.lineWidth = 1; ctx.beginPath(); G.faint.forEach(([a, b]) => { if (solo != null && (G.N[a].g !== solo || G.N[b].g !== solo)) return; ctx.moveTo(proj[a].x, proj[a].y); ctx.lineTo(proj[b].x, proj[b].y); }); ctx.stroke(); }
+    else {   // 고른 별: 금색 = 내가 팔로우, 파랑 = 나를 팔로우
+      const s = S.sel, me = proj[s], n = G.N[s];
+      ctx.lineWidth = 1.3;
+      n.inn.forEach((j) => { if (n.out.has(j)) return; const q = proj[j]; ctx.strokeStyle = 'rgba(91,155,255,.45)'; ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.lineTo(q.x, q.y); ctx.stroke(); });
+      n.out.forEach((j) => { const q = proj[j], mu = n.inn.has(j); ctx.strokeStyle = mu ? 'rgba(255,230,140,.95)' : 'rgba(255,200,90,.55)'; ctx.lineWidth = mu ? 2 : 1.3; ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.lineTo(q.x, q.y); ctx.stroke(); });
+    }
+    const order = proj.slice().sort((a, b) => b.z - a.z), near = order[Math.floor(order.length * .25)].z;
+    const famous = G.famous;
+    order.forEach((p) => {
+      const n = p.n, seedN = n.i === 0, c = seedN ? '#FFFFFF' : G.G[n.g].col, r = Math.max(2.2, (seedN ? 14 : 2.5 + Math.log10(n.fol + 10) * 1.6) * p.k), on = S.sel === n.i;
+      const dim = (hot && !hot.has(n.i)) || (solo != null && !seedN && n.g !== solo);
+      ctx.globalAlpha = dim ? .14 : Math.min(1, .35 + p.k);
+      const gl = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.2); gl.addColorStop(0, c + 'AA'); gl.addColorStop(1, c + '00'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3.2, 0, 7); ctx.fill();
+      const b = ctx.createRadialGradient(p.x - r * .35, p.y - r * .35, r * .1, p.x, p.y, r); b.addColorStop(0, '#FFFFFF'); b.addColorStop(.35, c); b.addColorStop(1, c); ctx.fillStyle = b; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+      if (on) { ctx.strokeStyle = '#FFE68C'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 7); ctx.stroke(); }
+      const rl = S.showRoles && n.roles && n.roles.length && !dim ? n.roles : null;
+      if (rl) { rl.forEach((k, ri) => { ctx.strokeStyle = ROLE[k].col; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(p.x, p.y, r + 3 + ri * 3.5, 0, 7); ctx.stroke(); });
+        const fs = Math.max(10, Math.min(12, 10 * p.k)); ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif'; const tx = rl.map((k) => ROLE[k].icon + ' ' + ROLE[k].name).join(' · '), yy = p.y - r - 8 - (rl.length - 1) * 3.5;
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,15,.85)'; ctx.strokeText(tx, p.x, yy); ctx.fillStyle = ROLE[rl[0]].col; ctx.fillText(tx, p.x, yy); }
+      const named = on || seedN || rl || (hot ? hot.named.has(n.i) : famous.has(n.i) && p.z <= near * 1.2);
+      if (named && !dim) { const fs = Math.max(10, Math.min(14, 11 * p.k)); ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif'; const t = wrap(n.n, 18)[0], yy = p.y + r + 13; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,15,.85)'; ctx.strokeText(t, p.x, yy); ctx.fillStyle = on ? '#FFE68C' : 'rgba(235,242,255,.95)'; ctx.fillText(t, p.x, yy); }
+      ctx.globalAlpha = 1;
+    });
+    requestAnimationFrame(frame);
+  }
+
+  /* ---- 화면 ---- */
+  function show(D) {
+    G = layout(D);
+    G.famous = new Set(G.N.slice(1).sort((a, b) => b.inn.size - a.inn.size).slice(0, 40).map((n) => n.i));
+    S.sel = null; S.solo = null; $('#tip').hidden = true; rolesPanel();
+    status('<b>' + esc(G.N[0].n) + '</b>이(가) 팔로우하는 <b>' + (G.N.length - 1) + '</b>개 계정 · 그 사이 팔로우 <b>' + D.edges.length.toLocaleString() + '</b>줄 · 은하 <b>' + G.G.length + '</b>개 <span style="opacity:.7">(' + esc(D.at) + ' 기준)</span>');
+    $('#legend').innerHTML = G.G.map((g) => '<span data-g="' + g.k + '"><i style="background:' + g.col + '"></i>' + esc(g.name) + ' ' + g.size + '</span>').join('') + '<span>· 별이 클수록 팔로워가 많아요</span>';
+    $('#handle').value = D.seed;
+  }
+  function rolesPanel() {
+    const box = $('#roles'); box.hidden = !S.panel || !G; $('#rolesBtn').setAttribute('aria-pressed', String(S.panel)); if (box.hidden) return;
+    box.innerHTML = G.G.roleList.map(({ k, list }) => '<section><h2 style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</h2><p>' + ROLE[k].desc + '</p><ol>' +
+      list.map((n) => '<li><button type="button" data-pick="' + n.i + '"><span>' + esc(n.n) + '</span><small>' + esc(ROLE[k].why(n)) + '</small></button></li>').join('') + '</ol></section>').join('');
+  }
+  $('#roles').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; S.sel = +b.dataset.pick; S.solo = null; S.idle = Date.now() + 8000; tip(); if (innerWidth <= 640) { S.panel = false; rolesPanel(); } });
+  $('#rolesBtn').addEventListener('click', (e) => { S.panel = !S.panel; rolesPanel(); });
+  function tip() {
+    const box = $('#tip'); if (S.sel == null) { box.hidden = true; return; }
+    const n = G.N[S.sel], mu = [...n.out].filter((j) => n.inn.has(j)).length, gr = n.i ? G.G[n.g] : null;
+    box.innerHTML = '<div class="name">' + esc(n.n) + '</div><div class="handle">@' + esc(n.h) + '</div>' + (n.bio ? '<div class="bio">' + esc(n.bio) + '</div>' : '') +
+      '<div class="nums"><span><b>' + fmt(n.fol) + '</b>팔로워</span><span><b>' + n.out.size + '</b>이 우주에서 팔로우</span><span><b>' + n.inn.size + '</b>이 우주의 팔로워</span><span><b>' + mu + '</b>맞팔</span></div>' +
+      (gr ? '<div class="nums"><span style="color:' + gr.col + '">● ' + esc(gr.name) + '</span></div>' : '') +
+      (n.roles || []).map((k) => '<div class="rdesc"><span class="badge" style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</span> ' + ROLE[k].desc + '</div>').join('') +
+      '<div class="row">' + (n.i ? '<button type="button" class="primary" data-a="from">이 별에서 다시 출발</button>' : '') + '<a class="btn" href="https://bsky.app/profile/' + encodeURIComponent(n.h) + '" target="_blank" rel="noopener">블루스카이에서 보기</a><button type="button" data-a="close">닫기</button></div>' +
+      '<div class="nums">금색 선 = 이 사람이 팔로우 · 파란 선 = 이 사람을 팔로우 · 굵은 금색 = 맞팔</div>';
+    box.hidden = false;
+  }
+  async function start(handle) {
+    handle = handle.trim().replace(/^@/, ''); if (!handle) return;
+    if (!handle.includes('.')) handle += '.bsky.social';
+    if (!(await canLive())) { status('이 미리보기 창에서는 블루스카이에 직접 연결할 수 없어요. 저장된 지도만 볼 수 있어요. 같은 파일을 일반 브라우저로 열면 아무 핸들에서나 출발할 수 있어요.'); return; }
+    $('#go button').disabled = true;
+    try { show(await build(handle)); S.dist = 900; }
+    catch (e) { status('<b>' + esc(handle) + '</b>을(를) 찾지 못했어요. 핸들 철자를 확인해 주세요 (예: name.bsky.social).'); }
+    $('#go button').disabled = false;
+  }
+  $('#go').addEventListener('submit', (e) => { e.preventDefault(); start($('#handle').value); });
+  $('#tip').addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (!a) return; if (a.dataset.a === 'close') { S.sel = null; tip(); } if (a.dataset.a === 'from') start(G.N[S.sel].h); });
+  $('#legend').addEventListener('click', (e) => { const s = e.target.closest('[data-g]'); if (!s) return; const k = +s.dataset.g; S.solo = S.solo === k ? null : k; S.sel = null; tip(); });
+  document.querySelector('.ctl').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c;
+    if (a === 'in') S.dist = Math.max(250, S.dist / 1.25); if (a === 'out') S.dist = Math.min(2600, S.dist * 1.25);
+    if (a === 'fit') { S.yaw = .6; S.pitch = -.3; S.dist = 900; S.solo = null; } if (a === 'spin') { S.still = !S.still; b.setAttribute('aria-pressed', String(!S.still)); } });
+
+  // 손으로 움직이기: 끌어서 돌리기 · 두 손가락/휠 확대 · 누르면 고르기
+  const ptr = new Map(); let st = null, moved = false;
+  const pick = (e) => { let best = null, bd = 24; proj.forEach((p) => { const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { best = p; bd = d; } }); return best && best.n; };
+  cv.addEventListener('pointerdown', (e) => { ptr.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); moved = false; S.drag = true;
+    st = ptr.size === 2 ? { pinch: Math.hypot(...[...ptr.values()].reduce((a, b) => [a[0] - b[0], a[1] - b[1]])), dist: S.dist } : { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; });
+  cv.addEventListener('pointermove', (e) => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2 && st.pinch) { const d = Math.hypot(...[...ptr.values()].reduce((a, b) => [a[0] - b[0], a[1] - b[1]])); S.dist = Math.min(2600, Math.max(250, st.dist * st.pinch / d)); moved = true; return; }
+    if (st && st.x != null) { const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 5) moved = true; S.yaw = st.yaw + dx * .008; S.pitch = Math.max(-1.3, Math.min(1.3, st.pitch + dy * .006)); } });
+  cv.addEventListener('pointerup', (e) => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); S.idle = Date.now() + 4000; if (ptr.size) return; S.drag = false; if (moved || !G) return;
+    const n = pick(e); S.sel = n ? n.i : null; tip(); });
+  cv.addEventListener('pointercancel', (e) => { ptr.delete(e.pointerId); S.drag = false; });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); S.dist = Math.min(2600, Math.max(250, S.dist * (e.deltaY > 0 ? 1.12 : 1 / 1.12))); S.idle = Date.now() + 4000; }, { passive: false });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { S.sel = null; S.solo = null; tip(); } });
+
+  requestAnimationFrame(frame);
+  fetch('sky.json').then((r) => r.json()).then(show).catch((e) => { console.error(e); start('georgetakei.bsky.social'); });
+})();
+</script>
