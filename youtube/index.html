@@ -82,6 +82,7 @@ dialog p { font-size: 12px; color: var(--dim); line-height: 1.5; margin: 0 0 10p
 <canvas id="cv" aria-label="유튜브 기독교 채널 시청자 관계 3D 지도"></canvas>
 <div class="top">
   <h1>유튜브 우주<small id="topic"></small></h1>
+  <select id="mapSel" aria-label="지도 고르기" style="height:36px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font:inherit;font-size:13px;padding:0 8px"><option value="theway">그 길</option><option value="nps">노후자금 계산기</option><option value="christian">기독교 채널 (첫 시험)</option></select>
   <form id="go" autocomplete="off"><input id="q" placeholder="채널 이름 찾기" aria-label="채널 이름 찾기"><div id="hits" hidden></div></form>
   <button type="button" id="rolesBtn" aria-pressed="true">중요한 채널</button>
   <button type="button" id="meBtn">보내는 사람</button>
@@ -273,26 +274,26 @@ dialog p { font-size: 12px; color: var(--dim); line-height: 1.5; margin: 0 0 10p
     const what = it.group ? it.group + ' — ' + it.title + (it.where ? ' (' + it.where + ')' : '') : P.name;
     const sign = '\n\n' + who + ' 드림' + (ME.contact ? '\n' + ME.contact : '');
     const head = n.n + ' 운영자님께,\n\n안녕하세요. ' + (ME.role ? ME.role + ' ' : '') + who + '입니다.\n최근 올리신 「' + it.video + '」 잘 보았습니다.\n\n';
-    const about = '저는 ' + josa(P.about + " '" + P.name + "'", '을', '를') + ' 만들고 있습니다. 이 영상과 맞닿은 장면이 있어 소개드립니다.\n· ' + what + '\n· ' + it.url + '\n\n';
+    const about = '저는 ' + josa(P.about + " '" + P.name + "'", '을', '를') + ' 만들고 있습니다. ' + (it.group ? '이 영상과 맞닿은 장면이 있어 소개드립니다.\n· ' + what + '\n· ' + it.url : '이 영상을 보시는 분들께 도움이 될 것 같아 소개드립니다.' + (it.url ? '\n· ' + it.url : '')) + '\n\n';
     const ask = { collab: (P.offer ? P.offer + ' ' : '') + '함께 만들어 볼 만한 것이 있다면 편하게 말씀 주세요.',
       resource: (P.offer ? P.offer + ' ' : '') + '시청자분들께 도움이 될 것 같으시면 설명란에 소개해 주셔도 감사하겠습니다.',
       feature: '시청자분들께 도움이 될 것 같으시면 설명란이나 커뮤니티 글에 한 줄 소개해 주시면 큰 힘이 되겠습니다. ' + (P.offer || ''),
       caution: (P.offer ? P.offer + ' ' : '') + '시청자분들께 도움이 될 것 같으시면 소개해 주셔도 감사하겠습니다.' }[m] || '';
-    const mail = '제목: [' + P.name + '] 「' + it.video.slice(0, 30) + (it.video.length > 30 ? '…' : '') + '」에 함께 보시면 좋을 ' + (it.group ? it.title : P.name) + '\n\n' + head + about + ask.trim() + sign;
-    const comment = it.group ? josa('「' + it.title + '」', '을', '를') + ' 실제 장소를 따라 지도 위에서 걸으며 볼 수 있는 무료 앱이 있어 나눠요(' + P.name + ' · ' + it.group + '). ' + it.url : P.about + ' ' + josa("'" + P.name + "'", '이', '가') + ' 있어 나눠요. ' + it.url;
+    const mail = '제목: [' + P.name + '] 「' + it.video.slice(0, 30) + (it.video.length > 30 ? '…' : '') + '」' + (it.group ? '에 함께 보시면 좋을 ' + it.title : ' 시청자분들께 ' + P.name + ' 소개') + '\n\n' + head + about + ask.trim() + sign;
+    const comment = it.group ? josa('「' + it.title + '」', '을', '를') + ' 실제 장소를 따라 지도 위에서 걸으며 볼 수 있는 무료 앱이 있어 나눠요(' + P.name + ' · ' + it.group + '). ' + it.url : P.about + ' ' + josa("'" + P.name + "'", '이', '가') + ' 있어 나눠요.' + (it.url ? ' ' + it.url : '');
     return { mail, comment };
   }
   function proposal(n) {
     const r = G.D.nodes[n.i][16]; if (!r) return '';
     const m = r.method, it = r.items[Math.min(S.cand || 0, r.items.length - 1)];
     let h = '<div class="prop"><h3>제안 · ' + METHOD[m].name + '</h3><div class="rdesc">' + METHOD[m].why + '</div>';
-    if (r.items.length > 1 || r.items[0].group) h += '<div class="lbl">맞춘 영상과 장면 (바꿔 고를 수 있어요)</div><div class="cands">' + r.items.map((x, k) => '<label><input type="radio" name="cand" value="' + k + '"' + (x === it ? ' checked' : '') + '><span>「' + esc(x.video) + '」 → <b>' + esc(x.group ? x.group + ' · ' + x.title : (G.D.product || {}).name) + '</b>' + (x.hit && x.hit.length ? ' <span style="opacity:.7">(' + esc(x.hit.join('·')) + ')</span>' : '') + '</span></label>').join('') + '</div>';
-    else h += '<div class="rdesc">최근 영상과 딱 맞는 장면을 찾지 못해 첫 화면 주소를 넣었어요.</div>';
+    if (r.items.length > 1 || r.items[0].group) h += '<div class="lbl">맞춘 영상 (바꿔 고를 수 있어요)</div><div class="cands">' + r.items.map((x, k) => '<label><input type="radio" name="cand" value="' + k + '"' + (x === it ? ' checked' : '') + '><span>「' + esc(x.video) + '」' + (x.group ? ' → <b>' + esc(x.group + ' · ' + x.title) + '</b>' : '') + (x.hit && x.hit.length ? ' <span style="opacity:.7">(' + esc(x.hit.join('·')) + ')</span>' : '') + '</span></label>').join('') + '</div>';
+    else h += '<div class="rdesc">최근 영상 제목에 주제 낱말이 없어 가장 많이 본 영상에 맞췄어요.</div>';
     if (m === 'hold') return h + '</div>';
     const L = letters(n, it, m);
     h += (ME.name ? '' : '<div class="rdesc" style="color:#FFB547">보내는 사람이 비어 있어요. <button type="button" data-a="me" style="height:26px">보내는 사람 넣기</button></div>') +
       '<div class="lbl">제안 메일</div><pre id="mailTx">' + esc(L.mail) + '</pre><div class="row"><button type="button" data-copy="mailTx" data-label="메일 복사">메일 복사</button></div>' +
-      '<div class="lbl">댓글 (그 영상에 실제로 도움이 될 때만, 채널마다 한 번)</div><pre id="cmTx">' + esc(L.comment) + '</pre><div class="row"><button type="button" data-copy="cmTx" data-label="댓글 복사">댓글 복사</button><button type="button" data-copy="urlTx" data-label="추적 주소 복사">추적 주소 복사</button><span id="urlTx" hidden>' + esc(it.url) + '</span></div></div>';
+      '<div class="lbl">댓글 (그 영상에 실제로 도움이 될 때만, 채널마다 한 번)</div><pre id="cmTx">' + esc(L.comment) + '</pre><div class="row"><button type="button" data-copy="cmTx" data-label="댓글 복사">댓글 복사</button>' + (it.url ? '<button type="button" data-copy="urlTx" data-label="추적 주소 복사">추적 주소 복사</button><span id="urlTx" hidden>' + esc(it.url) + '</span>' : '') + '</div></div>';
     return h;
   }
   function tip() {
@@ -342,6 +343,8 @@ dialog p { font-size: 12px; color: var(--dim); line-height: 1.5; margin: 0 0 10p
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { S.sel = null; S.solo = null; hits.hidden = true; tip(); } });
 
   requestAnimationFrame(frame);
-  fetch((new URLSearchParams(location.search).get('d') || 'theway') + '.json').then((r) => r.json()).then(show).catch((e) => { console.error(e); status('지도 자료를 불러오지 못했어요.'); });
+  const load = (k) => fetch(k + '.json').then((r) => r.json()).then(show).catch((e) => { console.error(e); status('지도 자료를 불러오지 못했어요.'); });
+  const k0 = new URLSearchParams(location.search).get('d') || 'theway'; $('#mapSel').value = k0; load(k0);
+  $('#mapSel').addEventListener('change', (e) => load(e.target.value));
 })();
 </script>

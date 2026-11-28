@@ -1,0 +1,400 @@
+<meta charset="utf-8">
+<title>홍보 우주</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 화면 하나를 채운 밤하늘 캔버스 + 위 왼쪽 출발 칸, 아래 고른 별 카드 (가지의 3D 전체 지도를 그대로 옮김) */
+:root {
+  --sky: #05080F; --sky2: #13233A; --ink: #E6EEFF; --dim: #8FA3C7; --line: rgba(160,190,255,.25);
+  --panel: rgba(14,24,42,.82); --gold: #FFE68C; --bsky: #FF5A5A;
+  --f-ui: "Noto Sans KR", system-ui, sans-serif; --f-num: "Space Grotesk", "Noto Sans KR", sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--sky); color: var(--ink); font-family: var(--f-ui); overflow: hidden; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#cv:active { cursor: grabbing; }
+.top { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; pointer-events: none; }
+.top > * { pointer-events: auto; }
+h1 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -.01em; }
+h1 small { font-weight: 400; color: var(--dim); font-size: 12px; margin-left: 6px; }
+form { display: flex; gap: 6px; }
+input { width: 210px; max-width: 52vw; height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; }
+button, .btn { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; text-decoration: none; backdrop-filter: blur(6px); }
+button.primary { background: var(--bsky); border-color: var(--bsky); color: #fff; }
+button:focus-visible, input:focus-visible, .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+button:disabled { opacity: .5; cursor: default; }
+#status { width: 100%; font-size: 12px; color: var(--dim); line-height: 1.5; }
+#status b { color: var(--ink); font-family: var(--f-num); }
+.ctl { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 112px); display: flex; flex-direction: column; gap: 6px; }
+.ctl button { min-width: 44px; justify-content: center; }
+.legend { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: min(560px, 70vw); font-size: 12px; color: var(--dim); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.tip { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: min(360px, calc(100vw - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; backdrop-filter: blur(10px); z-index: 3; }
+.tip .name { font-size: 16px; font-weight: 900; text-wrap: balance; }
+.tip .handle { font-family: var(--f-num); font-size: 13px; color: var(--bsky); overflow-wrap: anywhere; }
+.tip .bio { font-size: 13px; color: var(--dim); line-height: 1.55; overflow-wrap: anywhere; }
+.tip .nums { display: flex; gap: 14px; font-size: 12px; color: var(--dim); flex-wrap: wrap; }
+.tip .nums b { font-family: var(--f-num); color: var(--ink); font-size: 14px; display: block; font-variant-numeric: tabular-nums; }
+.tip .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.roles { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 96px); bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); width: min(300px, calc(100vw - 32px)); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(10px); z-index: 2; }
+.roles h2 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.roles p { margin: 2px 0 6px; font-size: 12px; color: var(--dim); line-height: 1.5; }
+.roles ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.roles li button { width: 100%; height: auto; min-height: 30px; padding: 4px 8px; justify-content: space-between; gap: 8px; background: transparent; border-color: transparent; font-weight: 700; text-align: left; }
+.roles li button:hover { border-color: var(--line); }
+.roles li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.roles li small { color: var(--dim); font-weight: 400; font-family: var(--f-num); font-variant-numeric: tabular-nums; flex: none; }
+.badge { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.tip .rdesc { font-size: 12px; color: var(--dim); line-height: 1.5; }
+@media (max-width: 640px) { .legend { display: none; } .ctl { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); flex-direction: row; } .tip { bottom: calc(env(safe-area-inset-bottom, 0px) + 60px); } }
+@media (prefers-reduced-motion: reduce) { #cv { scroll-behavior: auto; } }
+.tip .head { display: flex; gap: 10px; align-items: center; }
+.tip .head img { width: 44px; height: 44px; border-radius: 50%; flex: none; background: var(--sky2); }
+.tip .nb { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.tip .nb button { height: auto; min-height: 26px; padding: 2px 8px; justify-content: space-between; gap: 8px; background: transparent; border-color: transparent; font-weight: 400; font-size: 12px; text-align: left; }
+.tip .nb button:hover { border-color: var(--line); }
+.tip .nb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tip .nb small { color: var(--dim); font-family: var(--f-num); flex: none; }
+.tip .lbl { font-size: 12px; color: var(--dim); margin-top: 4px; }
+#hits { position: absolute; top: 40px; left: 0; width: 260px; max-height: 50vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(10px); z-index: 4; }
+#hits button { width: 100%; justify-content: flex-start; border: 0; border-radius: 0; background: transparent; font-weight: 400; }
+#hits button:hover, #hits button:focus-visible { background: rgba(160,190,255,.12); }
+form { position: relative; }
+.start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+.start form { width: min(560px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(10px); }
+.start h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.start p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.6; }
+.start textarea, .start input { width: 100%; max-width: none; box-sizing: border-box; font: inherit; font-size: 15px; color: var(--ink); background: rgba(5,8,15,.6); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.start textarea { min-height: 84px; resize: vertical; }
+.start input { height: 44px; }
+.start button.primary { height: 46px; font-size: 15px; justify-content: center; }
+.start .ex { display: flex; flex-wrap: wrap; gap: 6px; }
+.start .ex button { height: auto; min-height: 30px; font-weight: 400; font-size: 12px; white-space: normal; text-align: left; }
+.prog { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; font-size: 13px; z-index: 4; backdrop-filter: blur(8px); max-width: calc(100vw - 32px); text-align: center; }
+.prog i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-right: 8px; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.prop { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.prop h3 { margin: 0; font-size: 13px; color: var(--gold); }
+.prop .cands { display: flex; flex-direction: column; gap: 4px; }
+.prop .cands label { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: var(--dim); cursor: pointer; }
+.prop .cands label b { color: var(--ink); }
+.prop .cands input { width: auto; height: auto; margin-top: 3px; }
+.prop pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 12px; line-height: 1.55; background: rgba(5,8,15,.5); border: 1px solid var(--line); border-radius: 10px; padding: 8px; max-height: 180px; overflow-y: auto; }
+.tip { max-height: calc(100vh - 130px); overflow-y: auto; }
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 16px; width: min(380px, calc(100vw - 32px)); backdrop-filter: blur(10px); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); margin-bottom: 10px; }
+dialog input { width: 100%; max-width: none; box-sizing: border-box; }
+dialog p { font-size: 12px; color: var(--dim); line-height: 1.5; margin: 0 0 10px; }
+</style>
+
+<canvas id="cv" aria-label="유튜브 기독교 채널 시청자 관계 3D 지도"></canvas>
+<div class="top">
+  <h1>홍보 우주<small id="topic"></small></h1>
+  <form id="go" autocomplete="off"><input id="q" placeholder="채널 이름 찾기" aria-label="채널 이름 찾기"><div id="hits" hidden></div></form>
+  <button type="button" id="rolesBtn" aria-pressed="true">중요한 채널</button>
+  <button type="button" id="meBtn">보내는 사람</button>
+  <button type="button" id="newBtn">새로 찾기</button>
+  <div id="status">불러오는 중…</div>
+</div>
+<div class="ctl">
+  <button type="button" data-c="in" aria-label="크게">+</button>
+  <button type="button" data-c="out" aria-label="작게">−</button>
+  <button type="button" data-c="spin" aria-pressed="true">회전</button>
+  <button type="button" data-c="fit">처음</button>
+</div>
+<div class="legend" id="legend"></div>
+<div class="tip" id="tip" hidden></div>
+<div class="roles" id="roles"></div>
+<div class="start" id="start"><form id="ask">
+  <h2>무엇을 알리고 싶나요?</h2>
+  <p>상품·서비스·앱을 한두 문장으로 적으면, 그걸 좋아할 시청자가 모인 유튜브 채널을 찾아 우주 지도로 그리고 어디에 어떻게 알릴지 추천해요. 2~4분쯤 걸려요.</p>
+  <input name="name" placeholder="이름 (예: 노후자금 계산기)">
+  <textarea name="what" required placeholder="예: 부부가 함께 국민연금·퇴직연금·저축을 넣어 노후 자금을 계산해 보는 무료 웹 시뮬레이터"></textarea>
+  <input name="keys" placeholder="핵심어 2~4개, 쉼표로 (예: 노후자금, 국민연금, 은퇴 준비)">
+  <input name="url" type="url" placeholder="주소 (선택) — 추적 주소와 제안문에 들어가요">
+  <input name="offer" placeholder="채널에 드릴 수 있는 것 (선택, 예: 무료로 써 보시고 영상에 소개해 주셔도 돼요)">
+  <div class="ex" id="ex"></div>
+  <button class="primary" type="submit">우주 그리기</button>
+  <p id="quota"></p>
+</form></div>
+<div class="prog" id="prog" hidden><i></i><span></span></div>
+
+<dialog id="me"><form method="dialog" id="meForm">
+  <p>제안문에 들어갈 보내는 사람이에요. 이 기기에만 기억해요.</p>
+  <label>이름<input name="name" placeholder="예: 김성수" autocomplete="name"></label>
+  <label>소개 (선택)<input name="role" placeholder="예: '그 길'을 만든 사람"></label>
+  <label>연락처 (선택)<input name="contact" placeholder="이메일이나 전화"></label>
+  <div class="row" style="display:flex;gap:6px;justify-content:flex-end"><button value="cancel" formnovalidate>닫기</button><button class="primary" value="ok">저장</button></div>
+</form></dialog>
+
+<script>
+(() => {
+  const PAL = ['#5B9BFF', '#3DDC97', '#FFB547', '#B58CFF', '#FF7A8A', '#3FD0C9', '#E3E36B', '#FF9F5B', '#9DB4FF', '#F28CD2'];
+  const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e4).toFixed(1) + '만' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+  let G = null;
+  const S = { showRoles: true, panel: innerWidth > 640, yaw: .6, pitch: -.3, dist: 1000, sel: null, still: false, idle: 0, solo: null };
+  const status = (h) => { $('#status').innerHTML = h; };
+
+  /* ---- 배치: 같은 사람이 댓글을 다는 채널끼리 무리(은하)로 묶어 구 위에 흩고 힘으로 다듬는다 ---- */
+  // 블루스카이 판과 달리 출발 계정이 없다: 모든 채널이 별이고, 선은 방향 없이 '함께 댓글 단 사람 수'(w)
+  function layout(D) {
+    const N = D.nodes.map((a, i) => ({ i, id: a[0], n: a[1], subs: a[2], cm: a[3], bio: a[4], h: a[5], img: a[6], views: a[7], vids: a[8], q: a[9], last: a[10], stage: a[11] || 1, rel: a[12] == null ? 1 : a[12], fans: a[13] || 0, recent: a[14] || [], sc: a[15] || null }));
+    const nb = N.map(() => new Map());
+    D.edges.forEach(([a, b, w]) => { nb[a].set(b, w); nb[b].set(a, w); });
+    N.forEach((n, i) => { n.deg = nb[i].size; n.str = [...nb[i].values()].reduce((a, b) => a + b, 0); });
+    // 무리 찾기: 루뱅의 첫 단계 (순서 고정이라 늘 같은 결과)
+    const deg = N.map((n) => n.str), m2 = deg.reduce((a, b) => a + b, 0) || 1, GAM = 1.0;
+    const lab = N.map((n) => n.i), tot = deg.slice();
+    for (let pass = 0; pass < 12; pass++) { let mv = 0;
+      for (let i = 0; i < N.length; i++) { if (!N[i].deg) continue; const c = new Map(); nb[i].forEach((w, j) => c.set(lab[j], (c.get(lab[j]) || 0) + w));
+        const own = lab[i]; tot[own] -= deg[i]; let best = own, bg = (c.get(own) || 0) - GAM * tot[own] * deg[i] / m2;
+        c.forEach((w, l) => { const gn = w - GAM * tot[l] * deg[i] / m2; if (gn > bg + 1e-9) { bg = gn; best = l; } });
+        lab[i] = best; tot[best] += deg[i]; if (best !== own) mv++; }
+      if (!mv) break; }
+    const size = new Map(); N.forEach((n, i) => { if (n.deg) size.set(lab[i], (size.get(lab[i]) || 0) + 1); });
+    const big = [...size.entries()].filter(([, s]) => s >= 4).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([l]) => l);
+    const G = big.map((l, k) => ({ k, col: PAL[k], members: [] })); G.push({ k: G.length, col: '#8C96AA', members: [], other: true });
+    N.forEach((n, i) => { const k = n.deg ? big.indexOf(lab[i]) : -1; n.g = k < 0 ? G.length - 1 : k; G[n.g].members.push(n); });
+    if (!G[G.length - 1].members.length) G.pop();
+    G.forEach((g) => { const top = g.members.slice().sort((a, b) => b.str - a.str)[0]; g.name = g.other ? '외딴 별' : (top ? top.n : '') + ' 무리'; g.size = g.members.length; });
+    G.forEach((g, k) => { const t = (k + .5) / G.length, y = 1 - 2 * t, r = Math.sqrt(1 - y * y), a = k * 2.399963; g.c = g.other ? [0, 0, 0] : [Math.cos(a) * r * 420, y * 280, Math.sin(a) * r * 420]; });
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5;
+    // 외딴 별(아무와도 겹치지 않는 채널)은 바깥 껍질에 흩어 둔다
+    N.forEach((n, i) => { if (G[n.g].other) { const t = (i * .618) % 1, y = 1 - 2 * t, r = Math.sqrt(1 - y * y), a = i * 2.399963; n.p = [Math.cos(a) * r * 720, y * 480, Math.sin(a) * r * 720]; n.far = true; } else n.p = G[n.g].c.map((v) => v + rnd() * 160); });
+    const L = D.edges.slice();
+    const body = N.filter((n) => !n.far);
+    for (let it = 0; it < 160; it++) {
+      for (let x = 0; x < body.length; x++) for (let y = x + 1; y < body.length; y++) { const p = body[x].p, q = body[y].p, dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2], d2 = dx * dx + dy * dy + dz * dz + .01; if (d2 > 40000) continue; const f = 1400 / d2 * .02; p[0] += dx * f; p[1] += dy * f; p[2] += dz * f; q[0] -= dx * f; q[1] -= dy * f; q[2] -= dz * f; }
+      L.forEach(([a, b, w]) => { const p = N[a].p, q = N[b].p, d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], len = Math.hypot(...d) + .01, f = (len - 70) * Math.min(.02, .002 * Math.sqrt(w)) / len; for (let k = 0; k < 3; k++) { p[k] += d[k] * f; q[k] -= d[k] * f; } });
+      body.forEach((n) => { const c = G[n.g].c; for (let k = 0; k < 3; k++) n.p[k] += (c[k] - n.p[k]) * .05; });
+    }
+    G.forEach((g) => { if (!g.members.length || g.other) return; const c = [0, 0, 0]; g.members.forEach((n) => { for (let k = 0; k < 3; k++) c[k] += n.p[k] / g.members.length; }); g.c = c; g.top = Math.min(...g.members.map((n) => n.p[1])); });
+    roles(N, G, nb);
+    return { D, N, G, L, nb };
+  }
+
+  /* ---- 역할: 자리와 특징에 따라 이름을 붙인다 ---- */
+  const ROLE = {
+    sun: { icon: '☀', name: '태양', col: '#FFD25A', desc: '무리마다 다른 채널과 시청자를 가장 많이 나누는 중심. 그 무리의 얼굴이에요.', why: (n) => '함께 댓글 ' + n.str + '명' },
+    polar: { icon: '✦', name: '북극성', col: '#9FE7FF', desc: '시청자가 겹치는 채널들이 다시 모이는 곳. 수보다 누구와 이어졌는지를 봐요(페이지랭크).', why: (n) => '영향력 ' + Math.round(n.pr * 1000) / 10 },
+    bridge: { icon: '◎', name: '웜홀', col: '#D9A6FF', desc: '서로 다른 무리를 잇는 길목. 여기에 소개되면 소식이 다른 무리 시청자에게도 넘어가요.', why: (n) => n.span + '개 무리와 이어짐' },
+    gem: { icon: '◆', name: '숨은 보석', col: '#7CF2B8', desc: '구독자는 많지 않은데 시청자가 다른 채널에서도 열심히 댓글 다는 채널. 연락이 닿기 쉬워요.', why: (n) => '구독 ' + fmt(n.subs) + '에 함께 댓글 ' + n.str + '명' },
+  };
+  function roles(N, G, nb) {
+    const R = N.length, adj = nb.map((m) => [...m.keys()]);
+    N.forEach((n) => { n.roles = []; });
+    // 페이지랭크 (선 굵기만큼 나눠 흐른다)
+    let pr = new Float64Array(R).fill(1 / R);
+    for (let it = 0; it < 50; it++) { const nx = new Float64Array(R).fill(.15 / R); N.forEach((n, i) => { if (!n.str) { nx.forEach((_, j) => { nx[j] += .85 * pr[i] / R; }); return; } nb[i].forEach((w, j) => { nx[j] += .85 * pr[i] * w / n.str; }); }); pr = nx; }
+    // 매개 중심성 (브란데스, 선마다 길이 1)
+    const bt = new Float64Array(R);
+    for (let s0 = 0; s0 < R; s0++) {
+      if (!adj[s0].length) continue;
+      const st = [], P = Array.from({ length: R }, () => []), sg = new Float64Array(R), d = new Int32Array(R).fill(-1), q = [s0]; sg[s0] = 1; d[s0] = 0;
+      for (let h = 0; h < q.length; h++) { const v = q[h]; st.push(v); adj[v].forEach((w) => { if (d[w] < 0) { d[w] = d[v] + 1; q.push(w); } if (d[w] === d[v] + 1) { sg[w] += sg[v]; P[w].push(v); } }); }
+      const dl = new Float64Array(R); for (let k = st.length - 1; k >= 0; k--) { const w = st[k]; P[w].forEach((v) => { dl[v] += sg[v] / sg[w] * (1 + dl[w]); }); if (w !== s0) bt[w] += dl[w]; }
+    }
+    N.forEach((n, i) => { n.pr = pr[i] * R / 10; n.bt = bt[i]; n.span = new Set(adj[i].map((j) => N[j].g).filter((g) => !G[g].other)).size; });
+    const top = (arr, f, k) => arr.slice().sort((a, b) => f(b) - f(a)).slice(0, k);
+    G.forEach((g) => { if (g.other || g.size < 6) return; const s = top(g.members, (n) => n.str, 1)[0]; if (s) s.roles.push('sun'); });
+    top(N, (n) => n.pr, 8).forEach((n) => n.roles.push('polar'));
+    top(N, (n) => n.bt, 8).forEach((n) => n.roles.push('bridge'));
+    const gemScore = (n) => n.str / Math.sqrt(n.subs + 1);
+    top(N.filter((n) => n.deg >= 5 && n.subs < 50000), gemScore, 8).forEach((n) => n.roles.push('gem'));
+    const sortBy = { sun: (n) => n.str, polar: (n) => n.pr, bridge: (n) => n.bt, gem: gemScore };
+    G.best = N.filter((n) => n.sc).sort((a, b) => a.sc.rank - b.sc.rank).slice(0, 15);
+    G.roleList = Object.keys(ROLE).map((k) => ({ k, list: N.filter((n) => n.roles.includes(k)).sort((a, b) => sortBy[k](b) - sortBy[k](a)) }));
+  }
+
+  /* ---- 그리기 (가지 전체 지도의 frame 그대로) ---- */
+  const cv = $('#cv'), ctx = cv.getContext('2d');
+  const stars = Array.from({ length: 220 }, (_, i) => [((i * 97) % 1000) / 1000, ((i * 61 + 13) % 1000) / 1000, ((i * 37) % 10) / 10]);
+  let W = 0, H = 0, proj = [];
+  const wrap = (t, per) => { t = String(t); return t.length <= per ? t : t.slice(0, per - 1) + '…'; };
+  function hotSet() {
+    if (!G || S.sel == null) return null; const s = new Set([S.sel]); G.nb[S.sel].forEach((w, j) => s.add(j));
+    s.named = new Set([...s].sort((a, b) => (G.nb[S.sel].get(b) || 1e9) - (G.nb[S.sel].get(a) || 1e9)).slice(0, 16)); return s;
+  }
+  function frame() {
+    const rw = innerWidth, rh = innerHeight, dpr = devicePixelRatio || 1;
+    if (rw !== W || rh !== H) { W = rw; H = rh; cv.width = W * dpr; cv.height = H * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!S.still && !S.drag && Date.now() > S.idle) S.yaw += .0015;
+    const g = ctx.createRadialGradient(W * .5, H * .45, 0, W * .5, H * .5, Math.max(W, H) * .75); g.addColorStop(0, '#13233A'); g.addColorStop(1, '#05080F');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    stars.forEach((s) => { const x = ((s[0] * W + S.yaw * 30 * (s[2] + .3)) % W + W) % W, y = s[1] * H; ctx.fillStyle = 'rgba(255,255,255,' + (.15 + s[2] * .5) + ')'; ctx.fillRect(x, y, s[2] > .7 ? 1.6 : 1, s[2] > .7 ? 1.6 : 1); });
+    if (!G) return requestAnimationFrame(frame);
+    const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), fl = Math.min(W, H) * 1.1;
+    const pj = (v) => { const x = v[0] * cy - v[2] * sy, z0 = v[0] * sy + v[2] * cy, y = v[1] * cp - z0 * sp, z = v[1] * sp + z0 * cp + S.dist; const k = fl / Math.max(60, z); return { x: W / 2 + x * k, y: H / 2 + y * k, k, z }; };
+    const hot = hotSet(), solo = S.solo;
+    ctx.textAlign = 'center';
+    G.G.forEach((gr) => { if (gr.other || gr.size < 8) return; const p = pj([gr.c[0], gr.top - 40, gr.c[2]]); ctx.font = '900 ' + Math.round(20 * p.k) + 'px "Noto Sans KR", sans-serif'; ctx.fillStyle = gr.col + (solo != null && solo !== gr.k ? '22' : '55'); ctx.fillText(gr.name, p.x, p.y); });
+    proj = G.N.map((n) => Object.assign(pj(n.p), { n }));
+    if (!hot) {   // 모든 선을 옅게, 굵은 선(함께 댓글 단 사람이 많은)일수록 진하게
+      ctx.lineWidth = 1; G.L.forEach(([a, b, w]) => { if (solo != null && (G.N[a].g !== solo || G.N[b].g !== solo)) return; ctx.strokeStyle = 'rgba(140,180,255,' + Math.min(.45, .03 + w * .012) + ')'; ctx.beginPath(); ctx.moveTo(proj[a].x, proj[a].y); ctx.lineTo(proj[b].x, proj[b].y); ctx.stroke(); });
+    } else {
+      const s = S.sel, me = proj[s];
+      G.nb[s].forEach((w, j) => { const q = proj[j]; ctx.strokeStyle = 'rgba(255,215,110,' + Math.min(.95, .3 + w * .04) + ')'; ctx.lineWidth = Math.min(5, .8 + Math.sqrt(w) * .7); ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.lineTo(q.x, q.y); ctx.stroke(); });
+    }
+    const order = proj.slice().sort((a, b) => b.z - a.z), near = order[Math.floor(order.length * .25)].z;
+    order.forEach((p) => {
+      const n = p.n, c = G.G[n.g].col, r = Math.max(2.2, (2.2 + Math.log10(n.subs + 10) * 1.5) * p.k), on = S.sel === n.i;
+      const dim = (hot && !hot.has(n.i)) || (solo != null && n.g !== solo);
+      ctx.globalAlpha = dim ? .12 : Math.min(1, .35 + p.k) * (n.far ? .6 : 1);
+      const gl = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.2); gl.addColorStop(0, c + 'AA'); gl.addColorStop(1, c + '00'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3.2, 0, 7); ctx.fill();
+      const b = ctx.createRadialGradient(p.x - r * .35, p.y - r * .35, r * .1, p.x, p.y, r); b.addColorStop(0, '#FFFFFF'); b.addColorStop(.35, c); b.addColorStop(1, c); ctx.fillStyle = b; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+      if (on) { ctx.strokeStyle = '#FFE68C'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 7); ctx.stroke(); }
+      const rl = S.showRoles && n.roles.length && !dim ? n.roles : null;
+      if (rl) { rl.forEach((k, ri) => { ctx.strokeStyle = ROLE[k].col; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(p.x, p.y, r + 3 + ri * 3.5, 0, 7); ctx.stroke(); });
+        const fs = Math.max(10, Math.min(12, 10 * p.k)); ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif'; const tx = rl.map((k) => ROLE[k].icon + ' ' + ROLE[k].name).join(' · '), yy = p.y - r - 8 - (rl.length - 1) * 3.5;
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,15,.85)'; ctx.strokeText(tx, p.x, yy); ctx.fillStyle = ROLE[rl[0]].col; ctx.fillText(tx, p.x, yy); }
+      const named = on || rl || (hot ? hot.named.has(n.i) : G.famous.has(n.i) && p.z <= near * 1.2);
+      if (named && !dim) { const fs = Math.max(10, Math.min(14, 11 * p.k)); ctx.font = '700 ' + fs + 'px "Noto Sans KR", sans-serif'; const t = wrap(n.n, 16), yy = p.y + r + 13; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,8,15,.85)'; ctx.strokeText(t, p.x, yy); ctx.fillStyle = on ? '#FFE68C' : 'rgba(235,242,255,.95)'; ctx.fillText(t, p.x, yy); }
+      ctx.globalAlpha = 1;
+    });
+    requestAnimationFrame(frame);
+  }
+
+  /* ---- 화면 ---- */
+  function show(D) {
+    G = layout(D);
+    G.famous = new Set(G.N.slice().sort((a, b) => b.str - a.str).slice(0, 30).map((n) => n.i));
+    S.sel = null; S.solo = null; $('#tip').hidden = true; rolesPanel();
+    const s2 = G.N.filter((n) => n.stage === 2).length; $('#topic').textContent = D.topic || ''; document.title = '유튜브 우주 · ' + (D.topic || '');
+    status('채널 <b>' + G.N.length + '</b>개' + (s2 ? ' (검색으로 찾은 <b>' + (G.N.length - s2) + '</b> · 열성 시청자의 구독을 따라 넓힌 <b>' + s2 + '</b>)' : '') + ' · 서로 시청자가 겹치는 선 <b>' + D.edges.length.toLocaleString() + '</b>줄 · 무리 <b>' + G.G.filter((g) => !g.other).length + '</b>개 · 댓글 단 사람 <b>' + D.people.toLocaleString() + '</b>명 중 두 채널 이상 <b>' + D.multi.toLocaleString() + '</b>명 <span style="opacity:.7">(' + esc(D.at) + ' 기준, 채널마다 최근 댓글 300개)</span>');
+    $('#legend').innerHTML = G.G.map((g) => '<span data-g="' + g.k + '"><i style="background:' + g.col + '"></i>' + esc(g.name) + ' ' + g.size + '</span>').join('') + '<span>· 별이 클수록 구독자가 많아요</span>';
+  }
+  function rolesPanel() {
+    const box = $('#roles'); box.hidden = !S.panel || !G; $('#rolesBtn').setAttribute('aria-pressed', String(S.panel)); if (box.hidden) return;
+    box.innerHTML = (G.G.best.length ? '<section><h2 style="color:var(--gold)">★ 예상 효과 순위</h2><p>닿는 사람(최근 영상 조회수) × 맞는 정도(시청자·내용) × 새로움(앞 순위와 겹치지 않는 시청자) × 활동(최근에 영상을 올리는지). 높을수록 관심 있는 새 사람에게 많이 닿아요.</p><ol>' +
+      G.G.best.map((n) => '<li><button type="button" data-pick="' + n.i + '"><span>' + n.sc.rank + '. ' + esc(n.n) + (n.sc.flag.length ? ' ⚠' : '') + '</span><small>' + fmt(n.sc.ex) + '</small></button></li>').join('') + '</ol></section>' : '') + G.G.roleList.map(({ k, list }) => '<section><h2 style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</h2><p>' + ROLE[k].desc + '</p><ol>' +
+      list.map((n) => '<li><button type="button" data-pick="' + n.i + '"><span>' + esc(n.n) + '</span><small>' + esc(ROLE[k].why(n)) + '</small></button></li>').join('') + '</ol></section>').join('');
+  }
+  const pickNode = (i) => { S.cand = 0; S.sel = i; S.solo = null; S.idle = Date.now() + 8000; tip(); };
+  $('#roles').addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; pickNode(+b.dataset.pick); if (innerWidth <= 640) { S.panel = false; rolesPanel(); } });
+  $('#rolesBtn').addEventListener('click', () => { S.panel = !S.panel; rolesPanel(); });
+
+  /* ---- 제안: 어떤 영상에 맞춰, 무엇을, 어떤 방법으로 (보내는 사람은 누구든 — 이 기기에 기억) ---- */
+  const METHOD = {
+    collab: { name: '협업 제안', why: '작은 채널이라 직접 연락이 닿기 쉬워요. 영상에 쓸 자료를 드리고 함께 만들 거리를 제안해요.' },
+    resource: { name: '자료 제공', why: '영상 내용과 맞는 자료를 드리고, 시청자에게 소개할 만하면 설명란에 넣어 달라고 부탁해요.' },
+    feature: { name: '소개 부탁', why: '큰 채널이라 협업보다 설명란·고정 댓글·커뮤니티 글에 한 줄 소개를 부탁하는 편이 현실적이에요.' },
+    caution: { name: '조심', why: '정치 분류이거나 기관·기업 공식 채널이에요. 연락하기 전에 먼저 따져 보세요.' },
+    hold: { name: '보류', why: '최근에 영상을 올리지 않는 채널이에요. 지금은 연락해도 답이 오기 어려워요.' },
+  };
+  // 조사: 끝의 따옴표·괄호는 건너뛰고 마지막 한글 글자의 받침으로 고른다 ('그 길'을)
+  const josa = (w, a, b) => { const m = String(w).match(/([가-힣])[^가-힣]*$/); if (!m) return w + a + '(' + b + ')'; return w + ((m[1].charCodeAt(0) - 0xAC00) % 28 ? a : b); };
+  const loadMe = () => { try { return JSON.parse(localStorage.getItem('skymap-sender') || '{}'); } catch (e) { return {}; } };
+  const saveMe = (v) => { try { localStorage.setItem('skymap-sender', JSON.stringify(v)); } catch (e) {} };
+  let ME = loadMe();
+  function openMe() { const f = $('#meForm'); f.name.value = ME.name || ''; f.role.value = ME.role || ''; f.contact.value = ME.contact || ''; $('#me').showModal(); }
+  $('#meBtn').addEventListener('click', openMe);
+  $('#me').addEventListener('close', () => { if ($('#me').returnValue !== 'ok') return; const f = $('#meForm'); ME = { name: f.name.value.trim(), role: f.role.value.trim(), contact: f.contact.value.trim() }; saveMe(ME); if (S.sel != null) tip(); });
+  function letters(n, it, m) {
+    const P = G.D.product || {}, who = ME.name || '[보내는 사람]';
+    const what = it.group ? it.group + ' — ' + it.title + (it.where ? ' (' + it.where + ')' : '') : P.name;
+    const sign = '\n\n' + who + ' 드림' + (ME.contact ? '\n' + ME.contact : '');
+    const head = n.n + ' 운영자님께,\n\n안녕하세요. ' + (ME.role ? ME.role + ' ' : '') + who + '입니다.\n최근 올리신 「' + it.video + '」 잘 보았습니다.\n\n';
+    const about = '저는 ' + josa(P.about + " '" + P.name + "'", '을', '를') + ' 만들고 있습니다. ' + (it.group ? '이 영상과 맞닿은 장면이 있어 소개드립니다.\n· ' + what + '\n· ' + it.url : '이 영상을 보시는 분들께 도움이 될 것 같아 소개드립니다.' + (it.url ? '\n· ' + it.url : '')) + '\n\n';
+    const ask = { collab: (P.offer ? P.offer + ' ' : '') + '함께 만들어 볼 만한 것이 있다면 편하게 말씀 주세요.',
+      resource: (P.offer ? P.offer + ' ' : '') + '시청자분들께 도움이 될 것 같으시면 설명란에 소개해 주셔도 감사하겠습니다.',
+      feature: '시청자분들께 도움이 될 것 같으시면 설명란이나 커뮤니티 글에 한 줄 소개해 주시면 큰 힘이 되겠습니다. ' + (P.offer || ''),
+      caution: (P.offer ? P.offer + ' ' : '') + '시청자분들께 도움이 될 것 같으시면 소개해 주셔도 감사하겠습니다.' }[m] || '';
+    const mail = '제목: [' + P.name + '] 「' + it.video.slice(0, 30) + (it.video.length > 30 ? '…' : '') + '」' + (it.group ? '에 함께 보시면 좋을 ' + it.title : ' 시청자분들께 ' + P.name + ' 소개') + '\n\n' + head + about + ask.trim() + sign;
+    const comment = it.group ? josa('「' + it.title + '」', '을', '를') + ' 실제 장소를 따라 지도 위에서 걸으며 볼 수 있는 무료 앱이 있어 나눠요(' + P.name + ' · ' + it.group + '). ' + it.url : P.about + ' ' + josa("'" + P.name + "'", '이', '가') + ' 있어 나눠요.' + (it.url ? ' ' + it.url : '');
+    return { mail, comment };
+  }
+  function proposal(n) {
+    const r = G.D.nodes[n.i][16]; if (!r) return '';
+    const m = r.method, it = r.items[Math.min(S.cand || 0, r.items.length - 1)];
+    let h = '<div class="prop"><h3>제안 · ' + METHOD[m].name + '</h3><div class="rdesc">' + METHOD[m].why + '</div>';
+    if (r.items.length > 1 || r.items[0].group) h += '<div class="lbl">맞춘 영상 (바꿔 고를 수 있어요)</div><div class="cands">' + r.items.map((x, k) => '<label><input type="radio" name="cand" value="' + k + '"' + (x === it ? ' checked' : '') + '><span>「' + esc(x.video) + '」' + (x.group ? ' → <b>' + esc(x.group + ' · ' + x.title) + '</b>' : '') + (x.hit && x.hit.length ? ' <span style="opacity:.7">(' + esc(x.hit.join('·')) + ')</span>' : '') + '</span></label>').join('') + '</div>';
+    else h += '<div class="rdesc">최근 영상 제목에 주제 낱말이 없어 가장 많이 본 영상에 맞췄어요.</div>';
+    if (m === 'hold') return h + '</div>';
+    const L = letters(n, it, m);
+    h += (ME.name ? '' : '<div class="rdesc" style="color:#FFB547">보내는 사람이 비어 있어요. <button type="button" data-a="me" style="height:26px">보내는 사람 넣기</button></div>') +
+      '<div class="lbl">제안 메일</div><pre id="mailTx">' + esc(L.mail) + '</pre><div class="row"><button type="button" data-copy="mailTx" data-label="메일 복사">메일 복사</button></div>' +
+      '<div class="lbl">댓글 (그 영상에 실제로 도움이 될 때만, 채널마다 한 번)</div><pre id="cmTx">' + esc(L.comment) + '</pre><div class="row"><button type="button" data-copy="cmTx" data-label="댓글 복사">댓글 복사</button>' + (it.url ? '<button type="button" data-copy="urlTx" data-label="추적 주소 복사">추적 주소 복사</button><span id="urlTx" hidden>' + esc(it.url) + '</span>' : '') + '</div></div>';
+    return h;
+  }
+  function tip() {
+    const box = $('#tip'); if (S.sel == null) { box.hidden = true; return; }
+    const n = G.N[S.sel], gr = G.G[n.g], url = 'https://www.youtube.com/' + (n.h ? n.h : 'channel/' + n.id);
+    const near = [...G.nb[n.i].entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    box.innerHTML = '<div class="head">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" onerror="this.remove()">' : '') + '<div><div class="name">' + esc(n.n) + '</div><div class="handle">' + esc(n.h || n.id) + '</div></div></div>' + (n.bio ? '<div class="bio">' + esc(n.bio) + '</div>' : '') +
+      '<div class="nums"><span><b>' + fmt(n.subs) + '</b>구독자</span><span><b>' + n.vids.toLocaleString() + '</b>영상</span><span><b>' + n.cm + '</b>댓글 단 사람</span><span><b>' + n.deg + '</b>이어진 채널</span></div>' +
+      '<div class="nums"><span style="color:' + gr.col + '">● ' + esc(gr.name) + '</span>' + (n.last ? '<span>최근 댓글 ' + esc(n.last) + '</span>' : '') + '</div>' +
+      '<div class="nums">' + (n.stage === 2 ? '<span>2단계 · 열성 시청자 <b style="display:inline">' + n.fans + '</b>명이 구독 · 댓글 단 사람의 <b style="display:inline">' + Math.round(n.rel * 100) + '%</b>가 1단계에도 댓글</span>' : '<span>1단계 · \'' + esc(n.q) + '\' 검색으로 찾음</span>') + '</div>' +
+      (n.recent.length ? '<div class="lbl">최근 영상</div><div class="bio">' + n.recent.slice(0, 4).map((t) => '· ' + esc(t)).join('<br>') + '</div>' : '') +
+      (n.sc ? '<div class="lbl">예상 효과 <b style="color:var(--gold)">' + fmt(n.sc.ex) + '</b> · ' + n.sc.rank + '위</div><div class="nums"><span><b>' + fmt(n.sc.reach) + '</b>최근 조회 중앙값</span><span><b>' + Math.round(n.sc.fit * 100) + '%</b>맞음 (시청자 ' + Math.round(n.sc.aud * 100) + '% · 내용 ' + Math.round(n.sc.con * 100) + '%)</span><span><b>' + Math.round(n.sc.nov * 100) + '%</b>새로움</span><span><b>' + Math.round((n.sc.act == null ? 1 : n.sc.act) * 100) + '%</b>활동</span></div>' +
+        (n.sc.flag.length ? '<div class="rdesc" style="color:#FFB547">⚠ ' + esc(n.sc.flag.join('·')) + (n.sc.flag.includes('기관·기업') ? ' 채널로 보여요. 공식 채널은 홍보 제안을 받지 않고, 댓글도 경품 이벤트 참여자가 많아 겹침을 믿기 어려워요.' : ' 분류가 있어요. 이 채널에 소개되면 제품의 인상이 그쪽으로 읽힐 수 있어요.') + '</div>' : '') + (n.sc.last ? '<div class="nums"><span>마지막 영상 ' + esc(n.sc.last) + '</span></div>' : '') : '') +
+      n.roles.map((k) => '<div class="rdesc"><span class="badge" style="color:' + ROLE[k].col + '">' + ROLE[k].icon + ' ' + ROLE[k].name + '</span> ' + ROLE[k].desc + '</div>').join('') +
+      proposal(n) +
+      (near.length ? '<div class="lbl">시청자가 가장 많이 겹치는 채널</div><div class="nb">' + near.map(([j, w]) => '<button type="button" data-pick="' + j + '"><span>' + esc(G.N[j].n) + '</span><small>' + w + '명</small></button>').join('') + '</div>' : '<div class="lbl">다른 채널과 함께 댓글 단 사람이 두 명 미만이에요.</div>') +
+      '<div class="row"><a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">유튜브에서 보기</a><button type="button" data-a="close">닫기</button></div>';
+    box.hidden = false;
+  }
+  $('#tip').addEventListener('change', (e) => { if (e.target.name === 'cand') { S.cand = +e.target.value; const y = $('#tip').scrollTop; tip(); $('#tip').scrollTop = y; } });
+  $('#tip').addEventListener('click', (e) => { const cp = e.target.closest('[data-copy]'); if (cp) { const t = $('#' + cp.dataset.copy).textContent; navigator.clipboard.writeText(t).then(() => { cp.textContent = '복사했어요'; setTimeout(() => { cp.textContent = cp.dataset.label; }, 1500); }, () => { cp.textContent = '복사가 막혔어요 — 글을 직접 골라 복사해 주세요'; }); return; } if (e.target.closest('[data-a=me]')) { openMe(); return; } });
+  $('#tip').addEventListener('click', (e) => { const p = e.target.closest('[data-pick]'); if (p) return pickNode(+p.dataset.pick); const a = e.target.closest('[data-a]'); if (a && a.dataset.a === 'close') { S.sel = null; tip(); } });
+  // 채널 이름 찾기
+  const hits = $('#hits');
+  $('#q').addEventListener('input', (e) => { const v = e.target.value.trim().toLowerCase(); if (!v || !G) { hits.hidden = true; return; }
+    const m = G.N.filter((n) => n.n.toLowerCase().includes(v)).sort((a, b) => b.subs - a.subs).slice(0, 12);
+    hits.innerHTML = m.map((n) => '<button type="button" data-pick="' + n.i + '">' + esc(n.n) + '</button>').join('') || '<button type="button" disabled>없어요</button>'; hits.hidden = false; });
+  hits.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (!b) return; pickNode(+b.dataset.pick); hits.hidden = true; $('#q').value = ''; });
+  $('#go').addEventListener('submit', (e) => { e.preventDefault(); const b = hits.querySelector('[data-pick]'); if (b) b.click(); });
+  $('#legend').addEventListener('click', (e) => { const s = e.target.closest('[data-g]'); if (!s) return; const k = +s.dataset.g; S.solo = S.solo === k ? null : k; S.sel = null; tip(); });
+  document.querySelector('.ctl').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c;
+    if (a === 'in') S.dist = Math.max(250, S.dist / 1.25); if (a === 'out') S.dist = Math.min(2600, S.dist * 1.25);
+    if (a === 'fit') { S.yaw = .6; S.pitch = -.3; S.dist = 1000; S.solo = null; } if (a === 'spin') { S.still = !S.still; b.setAttribute('aria-pressed', String(!S.still)); } });
+
+  // 손으로 움직이기: 끌어서 돌리기 · 두 손가락/휠 확대 · 누르면 고르기
+  const ptr = new Map(); let st = null, moved = false;
+  const pick = (e) => { let best = null, bd = 24; proj.forEach((p) => { const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { best = p; bd = d; } }); return best && best.n; };
+  cv.addEventListener('pointerdown', (e) => { ptr.set(e.pointerId, [e.clientX, e.clientY]); cv.setPointerCapture(e.pointerId); moved = false; S.drag = true; hits.hidden = true;
+    st = ptr.size === 2 ? { pinch: Math.hypot(...[...ptr.values()].reduce((a, b) => [a[0] - b[0], a[1] - b[1]])), dist: S.dist } : { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch }; });
+  cv.addEventListener('pointermove', (e) => { if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2 && st.pinch) { const d = Math.hypot(...[...ptr.values()].reduce((a, b) => [a[0] - b[0], a[1] - b[1]])); S.dist = Math.min(2600, Math.max(250, st.dist * st.pinch / d)); moved = true; return; }
+    if (st && st.x != null) { const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 5) moved = true; S.yaw = st.yaw + dx * .008; S.pitch = Math.max(-1.3, Math.min(1.3, st.pitch + dy * .006)); } });
+  cv.addEventListener('pointerup', (e) => { if (!ptr.has(e.pointerId)) return; ptr.delete(e.pointerId); S.idle = Date.now() + 4000; if (ptr.size) return; S.drag = false; if (moved || !G) return;
+    const n = pick(e); S.sel = n ? n.i : null; S.cand = 0; tip(); });
+  cv.addEventListener('pointercancel', (e) => { ptr.delete(e.pointerId); S.drag = false; });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); S.dist = Math.min(2600, Math.max(250, S.dist * (e.deltaY > 0 ? 1.12 : 1 / 1.12))); S.idle = Date.now() + 4000; }, { passive: false });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { S.sel = null; S.solo = null; hits.hidden = true; tip(); } });
+
+  requestAnimationFrame(frame);
+  // 앱: 검색 엔진(engine.js 모듈)이 부른다. ?d=<이름>이면 저장된 지도를 연다
+  window.SKY = { show: (D, keep) => { const s = S.sel; show(D); if (keep && s != null && s < G.N.length) { S.sel = s; tip(); } }, status };
+  const dq = new URLSearchParams(location.search).get('d');
+  if (dq) fetch(dq + '.json').then((r) => r.json()).then((D) => { show(D); document.getElementById('start').hidden = true; }).catch(() => status('지도 자료를 불러오지 못했어요.'));
+  else status('');
+})();
+</script>
+<script type="module">
+import { plan, build } from './engine.js';   // AI 없이: 핵심어 + 유튜브 자동완성
+const $ = (s) => document.querySelector(s), start = $('#start'), prog = $('#prog');
+const EX = [['노후자금 계산기', '부부가 함께 국민연금·퇴직연금·저축을 넣어 노후 자금이 몇 살까지 버티는지 계산해 보는 무료 웹 시뮬레이터', '노후자금, 국민연금, 은퇴 준비'], ['영어 그림책 앱', '아이와 함께 영어 그림책을 소리 내어 읽는 앱', '영어 그림책, 엄마표 영어'], ['핸드드립 원두 구독', '홈카페용 핸드드립 원두 정기 배송', '핸드드립, 홈카페, 원두']];
+$('#ex').innerHTML = EX.map((t, i) => '<button type="button" data-i="' + i + '">' + t[0] + '</button>').join('');
+$('#ex').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const [n, w, k] = EX[+b.dataset.i], f = $('#ask'); f.name.value = n; f.what.value = w; f.keys.value = k; });
+const step = (t) => { prog.hidden = !t; prog.querySelector('span').textContent = t || ''; };
+fetch('/api/quota').then((r) => r.json()).then((q) => { $('#quota').textContent = '오늘 쓴 유튜브 한도 ' + q.used.toLocaleString() + ' / ' + q.limit.toLocaleString() + ' · 한 번에 1,500 안팎'; }).catch(() => {});
+$('#newBtn').addEventListener('click', () => { start.hidden = false; });
+$('#ask').addEventListener('submit', async (e) => {
+  e.preventDefault(); const f = e.target, what = f.what.value.trim(), url = f.url.value.trim(), keys = f.keys.value.trim(), name = f.name.value.trim(), offer = f.offer.value.trim(); if (!what) return;
+  start.hidden = true; step('무엇을 찾을지 정하는 중…');
+  try {
+    const T = await plan(what, url, keys, name, offer);
+    window.SKY.status('<b>' + T.name + '</b> · 검색어: ' + T.queries.map((q) => '‘' + q + '’').join(' '));
+    const D = await build(T, (k, t, part) => { step(t); if (part && part.nodes.length) window.SKY.show(part, true); });
+    window.SKY.show(D, true); step('');
+    try { localStorage.setItem('skymap-last', JSON.stringify(D)); } catch (e) {}
+  } catch (err) { step(''); window.SKY.status('멈췄어요: ' + err.message); start.hidden = false; }
+});
+</script>
